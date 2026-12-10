@@ -1,0 +1,16 @@
+node_modules
+dist
+data
+*.pdf
+*.xlsx
+*.xlsb
+result*.json
+.env
+# Full copy of the contract stays on this computer only (its notes and sample name a real job).
+# The validation rules are committed in src/contract/ with the description text removed.
+contract/
+# pdf.js support files, copied from node_modules on every dev or build run
+public/pdfjs/
+
+# The invented demo job is the only PDF allowed in the repo
+!public/demo/demo-job.pdf

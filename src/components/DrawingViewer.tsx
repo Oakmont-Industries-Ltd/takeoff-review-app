@@ -1,0 +1,376 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useJob } from '../store';
+import { bboxToCss, zoomForBox } from '../lib/bbox';
+import { SEVERITY_COLOR } from '../lib/labels';
+import type { PDFDocumentProxy, PDFPageProxy } from '../lib/pdf';
+import type { BBox, Severity } from '../types';
+import { PickPdfButton } from './PickPdfButton';
+
+// The low detail copy of the whole page stays under this many pixels.
+const BASE_MAX_PIXELS = 4_000_000;
+const MAX_ZOOM = 6;
+const ZOOM_STEP = 1.25;
+
+interface PageBox {
+  flagId: string;
+  number: number;
+  severity: Severity;
+  bbox: BBox;
+  locIndex: number;
+}
+
+type RenderTask = ReturnType<PDFPageProxy['render']>;
+
+export function DrawingViewer() {
+  const { result, pdfFiles, getPdf, view, showPage, setZoom, liveFlags, selection, selectFlag, focus } = useJob();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const baseCanvas = useRef<HTMLCanvasElement>(null);
+  const detailCanvas = useRef<HTMLCanvasElement>(null);
+  const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [page, setPage] = useState<PDFPageProxy | null>(null);
+  const [pageSize, setPageSize] = useState<{ w: number; h: number } | null>(null);
+  const [viewerSize, setViewerSize] = useState({ w: 800, h: 600 });
+  const [scrollTick, setScrollTick] = useState(0);
+  const [flashKey, setFlashKey] = useState<number | null>(null);
+  // A spot on the page (in points) to bring to a spot in the viewer once the page is drawn at zoom z.
+  const anchor = useRef<{ x: number; y: number; sx: number; sy: number; z: number } | null>(null);
+  const renderedZoom = useRef<number | null>(null);
+  const handledFocus = useRef<number | null>(null);
+  const baseTask = useRef<RenderTask | null>(null);
+  const detailTask = useRef<RenderTask | null>(null);
+
+  const docId = view.docId;
+  const docRef = result?.documents.find((d) => d.id === docId) ?? null;
+  const file = docId ? pdfFiles[docId] : undefined;
+
+  // Watch the viewer size, for fit to width.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setViewerSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    setViewerSize({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, [file]);
+
+  // Open the PDF for the chosen drawing file.
+  useEffect(() => {
+    setPdf(null);
+    setPdfError(null);
+    if (!docId || !file) return;
+    let alive = true;
+    getPdf(docId)
+      ?.then((d) => alive && setPdf(d))
+      .catch(() => alive && setPdfError('This PDF could not be opened. It may be damaged, or it may be the wrong file.'));
+    return () => {
+      alive = false;
+    };
+  }, [docId, file, getPdf]);
+
+  // Load only the page on screen.
+  useEffect(() => {
+    setPage(null);
+    if (!pdf) return;
+    const n = Math.min(Math.max(view.page, 1), pdf.numPages);
+    let alive = true;
+    let loaded: PDFPageProxy | null = null;
+    pdf
+      .getPage(n)
+      .then((p) => {
+        loaded = p;
+        if (!alive) return;
+        const vp = p.getViewport({ scale: 1 });
+        setPageSize({ w: vp.width, h: vp.height });
+        setPage(p);
+      })
+      .catch(() => alive && setPdfError(`Page ${n} could not be read from this PDF.`));
+    return () => {
+      alive = false;
+      loaded?.cleanup();
+    };
+  }, [pdf, view.page]);
+
+  const fitZoom = pageSize ? Math.max((viewerSize.w - 24) / pageSize.w, 0.01) : 1;
+  const zoom = view.zoom ?? fitZoom;
+  const cssW = pageSize ? pageSize.w * zoom : 0;
+  const cssH = pageSize ? pageSize.h * zoom : 0;
+
+  // Zoom to a flag's box when a flag is clicked.
+  useEffect(() => {
+    if (!focus || !pageSize || !page) return;
+    if (handledFocus.current === focus.key) return;
+    if (focus.docId !== docId || focus.page !== page.pageNumber) return;
+    handledFocus.current = focus.key;
+    if (!focus.bbox) {
+      setZoom(null);
+      return;
+    }
+    const z = zoomForBox(focus.bbox, viewerSize.w, viewerSize.h, fitZoom, Math.min(MAX_ZOOM, 4));
+    const cx = (focus.bbox[0] + focus.bbox[2]) / 2;
+    const cy = (focus.bbox[1] + focus.bbox[3]) / 2;
+    // sx and sy of -1 mean the middle of the viewer, measured when scrolling.
+    anchor.current = { x: cx, y: cy, sx: -1, sy: -1, z };
+    setFlashKey(focus.key);
+    // If the page is already drawn at this zoom, scroll now. Otherwise scroll after the zoom change.
+    if (renderedZoom.current !== null && Math.abs(renderedZoom.current - z) < 1e-9) applyAnchor(z);
+    else setZoom(z);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus, pageSize, page, docId]);
+
+  const applyAnchor = useCallback((z: number) => {
+    const el = scrollRef.current;
+    const a = anchor.current;
+    if (!el || !a || Math.abs(a.z - z) > 1e-9) return;
+    el.scrollLeft = a.x * z + PAD - (a.sx < 0 ? el.clientWidth / 2 : a.sx);
+    el.scrollTop = a.y * z + PAD - (a.sy < 0 ? el.clientHeight / 2 : a.sy);
+    anchor.current = null;
+  }, []);
+
+  // Keep the same spot in view after zooming.
+  useLayoutEffect(() => {
+    renderedZoom.current = pageSize ? zoom : null;
+    if (anchor.current) applyAnchor(zoom);
+  }, [zoom, pageSize, applyAnchor]);
+
+  const changeZoom = (next: number | null) => {
+    const el = scrollRef.current;
+    if (el && pageSize) {
+      const sx = el.clientWidth / 2;
+      const sy = el.clientHeight / 2;
+      const target = next === null ? fitZoom : Math.max(fitZoom * 0.25, Math.min(MAX_ZOOM, next));
+      anchor.current = { x: (el.scrollLeft + sx - PAD) / zoom, y: (el.scrollTop + sy - PAD) / zoom, sx, sy, z: target };
+      setZoom(next === null ? null : target);
+      return;
+    }
+    setZoom(next);
+  };
+
+  // Draw a low detail copy of the whole page.
+  useEffect(() => {
+    const canvas = baseCanvas.current;
+    if (!page || !canvas || !pageSize) return;
+    const dpr = window.devicePixelRatio || 1;
+    const scale = Math.min(zoom * dpr, Math.sqrt(BASE_MAX_PIXELS / (pageSize.w * pageSize.h)));
+    const vp = page.getViewport({ scale });
+    baseTask.current?.cancel();
+    canvas.width = Math.floor(vp.width);
+    canvas.height = Math.floor(vp.height);
+    const task = page.render({ canvas, viewport: vp });
+    baseTask.current = task;
+    task.promise.catch(() => {});
+    return () => task.cancel();
+  }, [page, pageSize, zoom]);
+
+  // Draw the part on screen in full detail when zoomed in.
+  useEffect(() => {
+    const canvas = detailCanvas.current;
+    const el = scrollRef.current;
+    if (!page || !canvas || !el || !pageSize) return;
+    const dpr = window.devicePixelRatio || 1;
+    const baseScale = Math.min(zoom * dpr, Math.sqrt(BASE_MAX_PIXELS / (pageSize.w * pageSize.h)));
+    if (zoom * dpr <= baseScale * 1.05) {
+      canvas.style.display = 'none';
+      return;
+    }
+    const timer = setTimeout(() => {
+      const left = Math.max(0, el.scrollLeft - PAD);
+      const top = Math.max(0, el.scrollTop - PAD);
+      const right = Math.min(cssW, el.scrollLeft - PAD + el.clientWidth);
+      const bottom = Math.min(cssH, el.scrollTop - PAD + el.clientHeight);
+      const w = right - left;
+      const h = bottom - top;
+      if (w <= 0 || h <= 0) return;
+      const vp = page.getViewport({ scale: zoom * dpr, offsetX: -left * dpr, offsetY: -top * dpr });
+      detailTask.current?.cancel();
+      const off = document.createElement('canvas');
+      off.width = Math.ceil(w * dpr);
+      off.height = Math.ceil(h * dpr);
+      const task = page.render({ canvas: off, viewport: vp });
+      detailTask.current = task;
+      task.promise
+        .then(() => {
+          canvas.width = off.width;
+          canvas.height = off.height;
+          canvas.getContext('2d')?.drawImage(off, 0, 0);
+          canvas.style.left = `${left}px`;
+          canvas.style.top = `${top}px`;
+          canvas.style.width = `${w}px`;
+          canvas.style.height = `${h}px`;
+          canvas.style.display = 'block';
+        })
+        .catch(() => {});
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [page, pageSize, zoom, scrollTick, cssW, cssH]);
+
+  // Hide the sharp copy while the view moves, so it never sits in the wrong place.
+  useEffect(() => {
+    if (detailCanvas.current) detailCanvas.current.style.display = 'none';
+  }, [zoom, page]);
+
+  // Every flag location on this page.
+  const boxes = useMemo(() => {
+    const out: PageBox[] = [];
+    if (!page) return out;
+    for (const f of liveFlags) {
+      (f.locations ?? []).forEach((loc, i) => {
+        if (loc.document_id === docId && loc.page === page.pageNumber && loc.bbox) {
+          out.push({ flagId: f.id, number: f.number, severity: f.severity, bbox: loc.bbox, locIndex: i });
+        }
+      });
+    }
+    // Selected flag on top.
+    return out.sort((a, b) => Number(a.flagId === selection.flagId) - Number(b.flagId === selection.flagId));
+  }, [liveFlags, docId, page, selection.flagId]);
+
+  // Drag the drawing to move around.
+  const drag = useRef<{ x: number; y: number; sl: number; st: number } | null>(null);
+  const onPointerDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('.markup')) return;
+    const el = scrollRef.current!;
+    drag.current = { x: e.clientX, y: e.clientY, sl: el.scrollLeft, st: el.scrollTop };
+    el.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const el = scrollRef.current!;
+    el.scrollLeft = d.sl - (e.clientX - d.x);
+    el.scrollTop = d.st - (e.clientY - d.y);
+  };
+  const onPointerUp = () => {
+    drag.current = null;
+  };
+
+  if (!result) return null;
+
+  const docSheets = (result.sheets ?? []).filter((s) => s.document_id === docId);
+  const currentSheet = docSheets.find((s) => s.page === view.page);
+  const pageCount = pdf?.numPages ?? docRef?.page_count ?? 1;
+
+  return (
+    <div className="viewer">
+      <div className="viewer-bar">
+        {result.documents.length > 1 && (
+          <select
+            aria-label="Drawing file"
+            value={docId ?? ''}
+            onChange={(e) => {
+              const first = (result.sheets ?? []).find((s) => s.document_id === e.target.value);
+              showPage(e.target.value, first?.page ?? 1);
+              setZoom(null);
+            }}
+          >
+            {result.documents.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.title ?? d.file.split('/').pop()}
+              </option>
+            ))}
+          </select>
+        )}
+        <select
+          aria-label="Sheet"
+          value={currentSheet ? String(currentSheet.page) : ''}
+          onChange={(e) => {
+            if (docId && e.target.value) {
+              showPage(docId, Number(e.target.value));
+              setZoom(null);
+            }
+          }}
+        >
+          {!currentSheet && <option value="">Page {view.page}</option>}
+          {docSheets.map((s) => (
+            <option key={s.page} value={s.page}>
+              {s.sheet_number ?? `Page ${s.page}`}
+              {s.title ? `  ${s.title}` : ''}
+            </option>
+          ))}
+        </select>
+        <span className="page-nav">
+          <button disabled={!docId || view.page <= 1} onClick={() => docId && showPage(docId, view.page - 1)} title="Previous page">
+            ‹
+          </button>
+          <span>
+            Page {view.page} of {pageCount}
+          </span>
+          <button
+            disabled={!docId || view.page >= pageCount}
+            onClick={() => docId && showPage(docId, view.page + 1)}
+            title="Next page"
+          >
+            ›
+          </button>
+        </span>
+        <span className="zoom">
+          <button onClick={() => changeZoom(zoom / ZOOM_STEP)} title="Zoom out">
+            −
+          </button>
+          <span className="zoom-pct">{Math.round((zoom / fitZoom) * 100)}%</span>
+          <button onClick={() => changeZoom(zoom * ZOOM_STEP)} title="Zoom in">
+            +
+          </button>
+          <button onClick={() => changeZoom(null)}>Fit to width</button>
+        </span>
+      </div>
+      {!docId && <div className="viewer-empty">This job has no drawing files listed.</div>}
+      {docId && !file && (
+        <div className="viewer-empty">
+          <p>
+            The drawing <strong>{docRef?.file.split('/').pop()}</strong> is not open yet.
+          </p>
+          <PickPdfButton docId={docId} />
+        </div>
+      )}
+      {pdfError && <div className="viewer-empty error">{pdfError}</div>}
+      {file && !pdfError && (
+        <div
+          className="viewer-scroll"
+          ref={scrollRef}
+          onScroll={() => setScrollTick((t) => t + 1)}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          {!page && <div className="viewer-loading">Loading page…</div>}
+          {page && pageSize && (
+            <div className="page" style={{ width: cssW, height: cssH, margin: PAD }}>
+              <canvas ref={baseCanvas} className="page-base" style={{ width: cssW, height: cssH }} />
+              <canvas ref={detailCanvas} className="page-detail" />
+              <div className="markups">
+                {boxes.map((b) => {
+                  const css = bboxToCss(b.bbox, pageSize.w, cssW);
+                  const selected = b.flagId === selection.flagId;
+                  const current = selected && b.locIndex === selection.locIndex;
+                  return (
+                    <button
+                      key={`${b.flagId}-${b.locIndex}-${flashKey && current ? flashKey : ''}`}
+                      className={`markup${selected ? ' selected' : ''}${current && flashKey ? ' flash' : ''}`}
+                      style={{
+                        left: css.left,
+                        top: css.top,
+                        width: css.width,
+                        height: css.height,
+                        borderColor: SEVERITY_COLOR[b.severity],
+                        color: SEVERITY_COLOR[b.severity],
+                      }}
+                      title={`Flag ${b.number}`}
+                      onClick={() => selectFlag(b.flagId, { locIndex: b.locIndex, focus: false })}
+                    >
+                      <span className="markup-num" style={{ background: SEVERITY_COLOR[b.severity] }}>
+                        {b.number}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const PAD = 12;

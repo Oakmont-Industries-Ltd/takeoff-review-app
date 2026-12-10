@@ -1,0 +1,876 @@
+{
+  "schema_version": "0.1",
+  "job": {
+    "id": "demo-tower",
+    "name": "Demo Tower",
+    "client": "Sample Builders (invented)",
+    "drawing_set": {
+      "name": "Demo set",
+      "issue_date": "2024-01-15"
+    }
+  },
+  "run": {
+    "id": "demo-run-1",
+    "started_at": "2024-02-01T09:00:00-08:00",
+    "finished_at": "2024-02-01T09:40:00-08:00",
+    "kit_version": "demo-kit",
+    "model": "demo-model",
+    "scopes": [
+      "common_frames_doors",
+      "common_hardware",
+      "suite_entry_hardware",
+      "suite_bath"
+    ]
+  },
+  "documents": [
+    {
+      "id": "demo-drawings",
+      "file": "demo-job.pdf",
+      "title": "Demo Tower drawings",
+      "page_count": 2,
+      "issue": "Demo set",
+      "issue_date": "2024-01-15"
+    }
+  ],
+  "sheets": [
+    {
+      "document_id": "demo-drawings",
+      "page": 1,
+      "sheet_number": "A-201",
+      "title": "Level 2 floor plan",
+      "level": "L2",
+      "discipline": "architectural",
+      "page_width": 1224,
+      "page_height": 792
+    },
+    {
+      "document_id": "demo-drawings",
+      "page": 2,
+      "sheet_number": "A-601",
+      "title": "Door schedule",
+      "discipline": "architectural",
+      "page_width": 1224,
+      "page_height": 792
+    }
+  ],
+  "takeoff_lines": [
+    {
+      "id": "L001",
+      "scope": "common_frames_doors",
+      "agent": "demo",
+      "category": "frame",
+      "item": "Pressed steel frame, single, 90 min",
+      "quantity": 2,
+      "unit": "ea",
+      "status": "carried",
+      "openings": [
+        "D200A",
+        "D208"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          84.1,
+          121.5,
+          120,
+          136.5
+        ],
+        "label": "A-601 row D200A"
+      },
+      "size": "3'-0\" x 7'-0\"",
+      "rating": "90 min",
+      "flag_ids": [
+        "F008"
+      ]
+    },
+    {
+      "id": "L002",
+      "scope": "common_frames_doors",
+      "agent": "demo",
+      "category": "frame",
+      "item": "Pressed steel frame, single",
+      "quantity": 2,
+      "unit": "ea",
+      "status": "carried",
+      "openings": [
+        "D203",
+        "D204"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          199.5,
+          117.2,
+          214.5
+        ],
+        "label": "A-601 row D203"
+      },
+      "size": "3'-0\" x 7'-0\"",
+      "rating": "45 min",
+      "flag_ids": [
+        "F002",
+        "F006"
+      ]
+    },
+    {
+      "id": "L003",
+      "scope": "common_frames_doors",
+      "agent": "demo",
+      "category": "door",
+      "item": "Hollow metal door, 45 min",
+      "quantity": 2,
+      "unit": "ea",
+      "status": "carried",
+      "openings": [
+        "D203",
+        "D204"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          225.5,
+          117.2,
+          240.5
+        ],
+        "label": "A-601 row D204"
+      },
+      "size": "3'-0\" x 7'-0\"",
+      "rating": "45 min",
+      "flag_ids": [
+        "F006"
+      ]
+    },
+    {
+      "id": "L004",
+      "scope": "common_frames_doors",
+      "agent": "demo",
+      "category": "frame",
+      "item": "Storefront frame, pair",
+      "quantity": 1,
+      "unit": "ea",
+      "status": "by_others",
+      "openings": [
+        "D205"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          251.5,
+          117.2,
+          266.5
+        ],
+        "label": "A-601 row D205"
+      },
+      "size": "6'-0\" x 7'-0\"",
+      "flag_ids": [
+        "F003"
+      ]
+    },
+    {
+      "id": "L005",
+      "scope": "common_frames_doors",
+      "agent": "demo",
+      "category": "door",
+      "item": "Door for D209, details unknown",
+      "quantity": 1,
+      "unit": "ea",
+      "status": "scope_tbc",
+      "openings": [
+        "D209"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601"
+      },
+      "flag_ids": [
+        "F001"
+      ]
+    },
+    {
+      "id": "L006",
+      "scope": "common_hardware",
+      "agent": "demo",
+      "category": "hinge",
+      "item": "Butt hinge 4-1/2 x 4-1/2",
+      "quantity": 9,
+      "unit": "ea",
+      "status": "carried",
+      "openings": [
+        "D200A",
+        "D203",
+        "D204"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          199.5,
+          117.2,
+          214.5
+        ],
+        "label": "A-601 row D203"
+      }
+    },
+    {
+      "id": "L007",
+      "scope": "common_hardware",
+      "agent": "demo",
+      "category": "closer",
+      "item": "Surface closer, heavy duty",
+      "quantity": 4,
+      "unit": "ea",
+      "status": "carried",
+      "openings": [
+        "D200A",
+        "D203",
+        "D204",
+        "D208"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          225.5,
+          117.2,
+          240.5
+        ],
+        "label": "A-601 row D204"
+      },
+      "flag_ids": [
+        "F005"
+      ]
+    },
+    {
+      "id": "L008",
+      "scope": "common_hardware",
+      "agent": "demo",
+      "category": "lockset",
+      "item": "Storeroom lockset",
+      "quantity": 2,
+      "unit": "ea",
+      "status": "carried",
+      "openings": [
+        "D203",
+        "D204"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          199.5,
+          117.2,
+          214.5
+        ],
+        "label": "A-601 row D203"
+      }
+    },
+    {
+      "id": "L009",
+      "scope": "common_hardware",
+      "agent": "demo",
+      "category": "accessory",
+      "item": "Amenity pair hardware set HW-4",
+      "quantity": 1,
+      "unit": "set",
+      "status": "by_others",
+      "openings": [
+        "D205"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          251.5,
+          117.2,
+          266.5
+        ],
+        "label": "A-601 row D205"
+      },
+      "flag_ids": [
+        "F003"
+      ]
+    },
+    {
+      "id": "L010",
+      "scope": "common_hardware",
+      "agent": "demo",
+      "category": "lockset",
+      "item": "Privacy set",
+      "quantity": 1,
+      "unit": "ea",
+      "status": "carried",
+      "openings": [
+        "D206"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          277.5,
+          117.2,
+          292.5
+        ],
+        "label": "A-601 row D206"
+      },
+      "flag_ids": [
+        "F007"
+      ]
+    },
+    {
+      "id": "L011",
+      "scope": "common_hardware",
+      "agent": "demo",
+      "category": "sweep",
+      "item": "Door sweep",
+      "quantity": 2,
+      "unit": "lf",
+      "status": "scope_tbc",
+      "openings": [
+        "D200A",
+        "D208"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          329.5,
+          117.2,
+          344.5
+        ],
+        "label": "A-601 row D208"
+      }
+    },
+    {
+      "id": "L012",
+      "scope": "suite_entry_hardware",
+      "agent": "demo",
+      "category": "lockset",
+      "item": "Suite entry lockset",
+      "quantity": 3,
+      "unit": "ea",
+      "status": "carried",
+      "openings": [
+        "D201",
+        "D202",
+        "D207"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          147.5,
+          117.2,
+          162.5
+        ],
+        "label": "A-601 row D201"
+      }
+    },
+    {
+      "id": "L013",
+      "scope": "suite_entry_hardware",
+      "agent": "demo",
+      "category": "accessory",
+      "item": "Door viewer",
+      "quantity": 3,
+      "unit": "ea",
+      "status": "carried",
+      "openings": [
+        "D201",
+        "D202",
+        "D207"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          173.5,
+          117.2,
+          188.5
+        ],
+        "label": "A-601 row D202"
+      },
+      "flag_ids": [
+        "F004"
+      ]
+    },
+    {
+      "id": "L014",
+      "scope": "suite_entry_hardware",
+      "agent": "demo",
+      "category": "hinge",
+      "item": "Butt hinge 4-1/2 x 4-1/2",
+      "quantity": 3,
+      "unit": "pr",
+      "status": "carried",
+      "openings": [
+        "D201",
+        "D202",
+        "D207"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          303.5,
+          117.2,
+          318.5
+        ],
+        "label": "A-601 row D207"
+      }
+    },
+    {
+      "id": "L015",
+      "scope": "suite_entry_hardware",
+      "agent": "demo",
+      "category": "accessory",
+      "item": "Entry door kick plate",
+      "quantity": 3,
+      "unit": "ea",
+      "status": "scope_tbc",
+      "openings": [
+        "D201",
+        "D202",
+        "D207"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          147.5,
+          117.2,
+          162.5
+        ],
+        "label": "A-601 row D201"
+      }
+    },
+    {
+      "id": "L016",
+      "scope": "suite_entry_hardware",
+      "agent": "demo",
+      "category": "accessory",
+      "item": "Suite entry door numbers",
+      "quantity": 3,
+      "unit": "ea",
+      "status": "by_others",
+      "openings": [
+        "D201",
+        "D202",
+        "D207"
+      ],
+      "source": {
+        "document_id": "demo-drawings",
+        "page": 2,
+        "sheet_number": "A-601",
+        "bbox": [
+          86.8,
+          173.5,
+          117.2,
+          188.5
+        ],
+        "label": "A-601 row D202"
+      }
+    }
+  ],
+  "flags": [
+    {
+      "id": "F001",
+      "number": 1,
+      "scope": "common_frames_doors",
+      "category": "missing_info",
+      "severity": "high",
+      "status": "open",
+      "title": "Door tag D209 on plan has no schedule row",
+      "detail": "Door tag D209 (Amenity 205) is on plan A-201 but not in the door schedule on A-601. Not counted. Possible add of 1 opening.",
+      "suggested_rfi": "Please issue schedule data for door D209 (size, material, rating and hardware).",
+      "openings": [
+        "D209"
+      ],
+      "locations": [
+        {
+          "document_id": "demo-drawings",
+          "page": 1,
+          "sheet_number": "A-201",
+          "bbox": [
+            284.8,
+            552.5,
+            315.2,
+            567.5
+          ],
+          "label": "door tag D209"
+        }
+      ],
+      "source_agent": "demo-frames-doors"
+    },
+    {
+      "id": "F002",
+      "number": 2,
+      "scope": "common_frames_doors",
+      "category": "missing_info",
+      "severity": "medium",
+      "status": "open",
+      "title": "Fire rating blank for D203",
+      "detail": "Electrical room door D203 has no rating in the schedule. Remarks say rating to be confirmed. Carried as 45 min for now.",
+      "suggested_rfi": "Please confirm the fire rating for door D203 (Elec 203).",
+      "openings": [
+        "D203"
+      ],
+      "locations": [
+        {
+          "document_id": "demo-drawings",
+          "page": 2,
+          "sheet_number": "A-601",
+          "bbox": [
+            86.8,
+            199.5,
+            117.2,
+            214.5
+          ],
+          "label": "A-601 row D203"
+        },
+        {
+          "document_id": "demo-drawings",
+          "page": 1,
+          "sheet_number": "A-201",
+          "bbox": [
+            757.8,
+            316.5,
+            788.2,
+            331.5
+          ],
+          "label": "door tag D203"
+        }
+      ],
+      "source_agent": "demo-frames-doors"
+    },
+    {
+      "id": "F003",
+      "number": 3,
+      "scope": "common_hardware",
+      "category": "scope_question",
+      "severity": "high",
+      "status": "open",
+      "title": "Amenity pair D205 hardware by storefront supplier?",
+      "detail": "Schedule says frame by storefront and HW-4 by storefront supplier. Not carried. Confirm who supplies the hardware.",
+      "suggested_rfi": "Please confirm that hardware for D205 is supplied by the storefront trade.",
+      "openings": [
+        "D205"
+      ],
+      "locations": [
+        {
+          "document_id": "demo-drawings",
+          "page": 1,
+          "sheet_number": "A-201",
+          "bbox": [
+            252.8,
+            438.5,
+            283.2,
+            453.5
+          ],
+          "label": "door tag D205"
+        },
+        {
+          "document_id": "demo-drawings",
+          "page": 2,
+          "sheet_number": "A-601",
+          "bbox": [
+            86.8,
+            251.5,
+            117.2,
+            266.5
+          ],
+          "label": "A-601 row D205"
+        }
+      ],
+      "source_agent": "demo-hardware"
+    },
+    {
+      "id": "F004",
+      "number": 4,
+      "scope": "suite_entry_hardware",
+      "category": "code_requirement",
+      "severity": "medium",
+      "status": "open",
+      "title": "Viewers needed on suite entry doors",
+      "detail": "Suite entry doors D201, D202 and D207 need a door viewer. HW-2 lists one viewer each. Carried.",
+      "suggested_rfi": "Please confirm one viewer per suite entry door.",
+      "openings": [
+        "D201",
+        "D202",
+        "D207"
+      ],
+      "locations": [
+        {
+          "document_id": "demo-drawings",
+          "page": 1,
+          "sheet_number": "A-201",
+          "bbox": [
+            352.8,
+            316.5,
+            383.2,
+            331.5
+          ],
+          "label": "door tag D201"
+        },
+        {
+          "document_id": "demo-drawings",
+          "page": 1,
+          "sheet_number": "A-201",
+          "bbox": [
+            582.8,
+            316.5,
+            613.2,
+            331.5
+          ],
+          "label": "door tag D202"
+        },
+        {
+          "document_id": "demo-drawings",
+          "page": 1,
+          "sheet_number": "A-201",
+          "bbox": [
+            662.8,
+            438.5,
+            693.2,
+            453.5
+          ],
+          "label": "door tag D207"
+        }
+      ],
+      "source_agent": "demo-hardware"
+    },
+    {
+      "id": "F005",
+      "number": 5,
+      "scope": "common_hardware",
+      "category": "assumption",
+      "severity": "low",
+      "status": "resolved",
+      "title": "Closer finish assumed to match lever finish",
+      "detail": "No finish given for closers. Assumed the same finish as the levers.",
+      "openings": [
+        "D200A",
+        "D208"
+      ],
+      "locations": [
+        {
+          "document_id": "demo-drawings",
+          "page": 2,
+          "sheet_number": "A-601",
+          "bbox": [
+            84.1,
+            121.5,
+            120,
+            136.5
+          ],
+          "label": "A-601 row D200A"
+        },
+        {
+          "document_id": "demo-drawings",
+          "page": 2,
+          "sheet_number": "A-601",
+          "bbox": [
+            86.8,
+            329.5,
+            117.2,
+            344.5
+          ],
+          "label": "A-601 row D208"
+        }
+      ],
+      "source_agent": "demo-hardware"
+    },
+    {
+      "id": "F006",
+      "number": 6,
+      "scope": "common_frames_doors",
+      "category": "discrepancy",
+      "severity": "high",
+      "status": "open",
+      "title": "Garbage room door size differs between plan and schedule",
+      "detail": "Plan A-201 shows D204 as a 3'-0\" door. The schedule on A-601 says 3'-6\". Carried the schedule size.",
+      "suggested_rfi": "Please confirm the size of door D204 (Garbage 204). Plan and schedule disagree.",
+      "openings": [
+        "D204"
+      ],
+      "locations": [
+        {
+          "document_id": "demo-drawings",
+          "page": 1,
+          "sheet_number": "A-201",
+          "bbox": [
+            882.8,
+            316.5,
+            913.2,
+            331.5
+          ],
+          "label": "door tag D204"
+        },
+        {
+          "document_id": "demo-drawings",
+          "page": 2,
+          "sheet_number": "A-601",
+          "bbox": [
+            86.8,
+            225.5,
+            117.2,
+            240.5
+          ],
+          "label": "A-601 row D204"
+        }
+      ],
+      "source_agent": "demo-frames-doors"
+    },
+    {
+      "id": "F007",
+      "number": 7,
+      "scope": "common_hardware",
+      "category": "duplicate_risk",
+      "severity": "low",
+      "status": "answered_by_pm",
+      "title": "Washroom privacy set might be counted twice",
+      "detail": "HW-5 lists a privacy set and the room spec lists an indicator bolt. Counted the privacy set only.",
+      "openings": [
+        "D206"
+      ],
+      "locations": [
+        {
+          "document_id": "demo-drawings",
+          "page": 2,
+          "sheet_number": "A-601",
+          "bbox": [
+            86.8,
+            277.5,
+            117.2,
+            292.5
+          ],
+          "label": "A-601 row D206"
+        },
+        {
+          "document_id": "demo-drawings",
+          "page": 1,
+          "sheet_number": "A-201",
+          "bbox": [
+            472.8,
+            438.5,
+            503.2,
+            453.5
+          ],
+          "label": "door tag D206"
+        }
+      ],
+      "pm_answer": "Privacy set only. Indicator bolt not needed.",
+      "source_agent": "demo-hardware"
+    },
+    {
+      "id": "F008",
+      "number": 8,
+      "scope": "common_frames_doors",
+      "category": "revision",
+      "severity": "medium",
+      "status": "rfi_sent",
+      "title": "Stair door D200A rating changed by a sample revision",
+      "detail": "A sample revision note raises D200A from 60 to 90 minutes. Carried 90 minutes.",
+      "suggested_rfi": "Please confirm the stair door D200A rating is 90 minutes.",
+      "openings": [
+        "D200A"
+      ],
+      "locations": [
+        {
+          "document_id": "demo-drawings",
+          "page": 1,
+          "sheet_number": "A-201",
+          "bbox": [
+            180.1,
+            316.5,
+            216,
+            331.5
+          ],
+          "label": "door tag D200A"
+        },
+        {
+          "document_id": "demo-drawings",
+          "page": 2,
+          "sheet_number": "A-601",
+          "bbox": [
+            84.1,
+            121.5,
+            120,
+            136.5
+          ],
+          "label": "A-601 row D200A"
+        }
+      ],
+      "source_agent": "demo-frames-doors"
+    },
+    {
+      "id": "F009",
+      "number": 9,
+      "scope": "suite_bath",
+      "category": "missing_info",
+      "severity": "medium",
+      "status": "open",
+      "title": "Bath accessory list not in this drawing set",
+      "detail": "No suite bath accessory schedule was found in the demo drawings. Nothing carried. This flag has no position on the drawing.",
+      "suggested_rfi": "Please send the suite bath accessory schedule.",
+      "locations": [
+        {
+          "document_id": "demo-drawings",
+          "page": 1,
+          "sheet_number": "A-201",
+          "label": "whole sheet"
+        }
+      ],
+      "source_agent": "demo-bath"
+    }
+  ],
+  "scores": [
+    {
+      "scope": "common_frames_doors",
+      "basis": "items",
+      "match_pct": 85,
+      "flagged": 3,
+      "missed": 1,
+      "answer_key": "Invented answer key for the demo"
+    },
+    {
+      "scope": "common_hardware",
+      "basis": "quantity",
+      "match_pct": 72.5,
+      "flagged": 2,
+      "missed": 2,
+      "answer_key": "Invented answer key for the demo"
+    }
+  ]
+}
