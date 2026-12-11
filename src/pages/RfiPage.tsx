@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useJob } from '../store';
-import { rfiCandidates, rfiQuestion, rfiRows, safeFileName, sheetNumbersOf } from '../lib/exports';
+import { localDate, rfiCandidates, rfiQuestion, rfiRows, safeFileName, sheetNumbersOf } from '../lib/exports';
 import { downloadXlsx } from '../lib/excel';
 import { SeverityBadge, StatusBadge } from '../components/Badges';
 import type { TriageChange } from '../lib/triage';
@@ -35,7 +35,7 @@ export function RfiPage() {
   const build = async () => {
     setBusy(true);
     try {
-      const date = new Date().toISOString().slice(0, 10);
+      const date = localDate();
       const fileName = `rfi-log_${safeFileName(result.job.id)}_${date}.xlsx`;
       await downloadXlsx(fileName, 'RFI log', rfiRows(chosen), [12, 12, 18, 30, 80, 16]);
       const moved = chosen.filter((f) => f.status !== 'rfi_sent').map((f) => ({ id: f.id, previous: triage?.changes[f.id] }));

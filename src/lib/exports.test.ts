@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RFI_HEADER, TAKEOFF_HEADER, carriedTotals, rfiCandidates, rfiRows, takeoffRows } from './exports';
+import { RFI_HEADER, TAKEOFF_HEADER, carriedTotals, localDate, rfiCandidates, rfiRows, takeoffRows } from './exports';
 import { applyTriage, emptyTriage, moveFlag } from './triage';
 import { demoJob } from './testdata';
 
@@ -74,5 +74,22 @@ describe('RFI log rows', () => {
       'Please confirm the size of door D204 (Garbage 204). Plan and schedule disagree.',
       'Open',
     ]);
+  });
+});
+
+describe('dates in file names', () => {
+  it('uses the local date, not UTC', () => {
+    const tz = process.env.TZ;
+    process.env.TZ = 'America/Vancouver';
+    try {
+      // 8:30 pm on Dec 10 in Vancouver is already Dec 11 in UTC.
+      const evening = new Date('2026-12-11T04:30:00Z');
+      expect(evening.toISOString().slice(0, 10)).toBe('2026-12-11');
+      expect(localDate(evening)).toBe('2026-12-10');
+      expect(localDate(new Date(2024, 0, 5, 23, 59))).toBe('2024-01-05');
+    } finally {
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
   });
 });

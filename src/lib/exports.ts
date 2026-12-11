@@ -95,6 +95,12 @@ export function rfiQuestion(f: LiveFlag): string {
   return [f.title, f.detail].filter((x) => (x ?? '').trim()).join('. ');
 }
 
+/** Today's date on this computer as YYYY-MM-DD, for file names. Not UTC, so an evening export gets today's date. */
+export function localDate(d: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export function safeFileName(s: string): string {
   return s.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'job';
 }
