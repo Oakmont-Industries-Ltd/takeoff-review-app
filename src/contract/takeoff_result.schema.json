@@ -1,0 +1,396 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "oakmont/takeoff_result.schema.json",
+  "title": "Oakmont takeoff result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "job",
+    "run",
+    "documents",
+    "takeoff_lines",
+    "flags"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1"
+    },
+    "job": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "client": {
+          "type": "string"
+        },
+        "drawing_set": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "issue_date": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "id",
+        "started_at",
+        "kit_version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kit_version": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scope"
+          }
+        },
+        "trace_url": {
+          "type": "string"
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "file",
+          "page_count"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "page_count": {
+            "type": "integer"
+          },
+          "issue": {
+            "type": "string"
+          },
+          "issue_date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "sheets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "document_id",
+          "page"
+        ],
+        "properties": {
+          "document_id": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sheet_number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "discipline": {
+            "type": "string",
+            "enum": [
+              "architectural",
+              "interior_design",
+              "spec",
+              "other"
+            ]
+          },
+          "page_width": {
+            "type": "number"
+          },
+          "page_height": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "takeoff_lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "scope",
+          "item",
+          "quantity",
+          "unit",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/$defs/scope"
+          },
+          "agent": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "ea",
+              "pr",
+              "set",
+              "lf"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "carried",
+              "by_others",
+              "scope_tbc"
+            ]
+          },
+          "openings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "$ref": "#/$defs/location"
+          },
+          "flag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "scope",
+          "category",
+          "severity",
+          "status",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "scope": {
+            "$ref": "#/$defs/scope"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "discrepancy",
+              "missing_info",
+              "scope_question",
+              "code_requirement",
+              "assumption",
+              "revision",
+              "duplicate_risk"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "answered_by_pm",
+              "rfi_sent",
+              "resolved"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "suggested_rfi": {
+            "type": "string"
+          },
+          "openings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/location"
+            }
+          },
+          "pm_answer": {
+            "type": "string"
+          },
+          "source_agent": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "scores": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "scope",
+          "basis",
+          "match_pct"
+        ],
+        "properties": {
+          "scope": {
+            "$ref": "#/$defs/scope"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "match_pct": {
+            "type": "number"
+          },
+          "flagged": {
+            "type": "integer"
+          },
+          "missed": {
+            "type": "integer"
+          },
+          "answer_key": {
+            "type": "string"
+          },
+          "marked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "string",
+      "enum": [
+        "parkade_frames_doors",
+        "parkade_hardware",
+        "common_frames_doors",
+        "common_hardware",
+        "common_div10",
+        "suite_frames_doors",
+        "suite_door_hardware",
+        "suite_entry_hardware",
+        "suite_bath"
+      ]
+    },
+    "location": {
+      "type": "object",
+      "required": [
+        "document_id",
+        "page"
+      ],
+      "properties": {
+        "document_id": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sheet_number": {
+          "type": "string"
+        },
+        "bbox": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
