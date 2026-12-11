@@ -1,4 +1,4 @@
-import { HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
+import { HashRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { JobProvider, useJob } from './store';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
@@ -25,6 +25,8 @@ function NeedsJob({ children }: { children: ReactNode }) {
 
 function Header() {
   const { result, unexported, exportChanges } = useJob();
+  // The triage board has its own Export changes button and reminder, so the banner is not shown there.
+  const onTriage = useLocation().pathname === '/triage';
   return (
     <>
       <header className="header">
@@ -47,7 +49,7 @@ function Header() {
           )}
         </nav>
       </header>
-      {unexported && (
+      {unexported && !onTriage && (
         <div className="reminder" role="status">
           You have triage changes that are only saved in this browser. Browser storage can be cleared, so export them now and then.{' '}
           <button onClick={exportChanges}>Export changes</button>

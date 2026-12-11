@@ -126,7 +126,8 @@ The look is set in one file, `src/styles.css`. Keep to its variables.
 
 - Font: the system font stack only. Sizes: 12 px (badges, footer), 13 px (table detail), 14 px (body), 16 px (panel titles), 20 px (page titles). Nothing under 12 px.
 - Spacing: 4, 8, 12, 16, 24 and 32 px only (`--s1` to `--s6`).
-- Colour: greys, white and one accent blue. Severity colours appear only in the severity badges. Flag boxes on the drawing all use one marker colour.
+- Colour: greys, white and one accent blue. Severity colours appear in the severity badges and on the flag boxes on the drawing (`--marker-high`, `--marker-medium`, `--marker-low`). The selected box gets a yellow fill and a dark ring.
+- Below 1100 px wide, the flag panel slides over the page instead of squeezing it (`src/lib/useWide.ts`). Esc or the close button shuts it.
 - Every table row on a page has the same height. Long text is cut with "…" and shown in full on hover.
 - One primary (blue) button per page. Rare or destructive actions use the quiet style.
 - Icons: only flag, close and zoom, as inline SVGs in `src/components/Icons.tsx`. No icon library.

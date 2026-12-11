@@ -45,8 +45,11 @@
   --low-text: #434b53;
   --low-line: #d2d6db;
 
-  /* One marker colour for flag boxes on the drawing */
-  --marker: #1f4f99;
+  /* Flag boxes on the drawing are coloured by severity: high red, medium amber, low grey */
+  --marker-high: #c62828;
+  --marker-medium: #d97706;
+  --marker-medium-text: #1f1300;
+  --marker-low: #5f6770;
 
   --row: 36px;
   --row-two: 52px;
@@ -226,7 +229,7 @@ table { border-collapse: collapse; }
 .flag-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-detail); color: var(--text-3); }
 .flags-drawing, .drawing-main { min-width: 0; min-height: 0; display: flex; }
 .panel-col { min-height: 0; overflow: auto; border-left: 1px solid var(--line); background: var(--surface); }
-.panel-overlay { position: fixed; top: 0; right: 0; bottom: 0; width: min(100%, 420px); background: var(--surface); border-left: 1px solid var(--line-strong); box-shadow: -2px 0 12px rgba(0, 0, 0, 0.12); overflow: auto; z-index: 20; }
+.panel-overlay { position: fixed; top: 48px; right: 0; bottom: 0; width: min(100%, 420px); background: var(--surface); border-left: 1px solid var(--line-strong); box-shadow: -2px 0 12px rgba(0, 0, 0, 0.12); overflow: auto; z-index: 20; }
 .drawing-layout { display: grid; grid-template-columns: 1fr; height: 100%; }
 .drawing-layout.has-panel { grid-template-columns: minmax(0, 1fr) var(--panel-w); }
 .triage-layout, .takeoff-layout { display: grid; grid-template-columns: 1fr; min-height: 100%; }
@@ -272,11 +275,16 @@ table { border-collapse: collapse; }
 .page-base { position: absolute; left: 0; top: 0; }
 .page-detail { position: absolute; display: none; }
 .markups { position: absolute; inset: 0; }
-.markup { position: absolute; display: block; min-height: 0; border: 2px solid var(--marker); background: transparent; padding: 0; border-radius: 2px; cursor: pointer; min-width: 4px; min-height: 4px; }
-.markup:hover:not(:disabled) { background: rgba(255, 221, 0, 0.18); border-color: var(--marker); }
-.markup.selected { border-width: 3px; background: rgba(255, 221, 0, 0.28); box-shadow: 0 0 0 2px #fff; }
-.markup:focus-visible { outline: 2px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 4px var(--marker); }
-.markup-num { position: absolute; left: -2px; bottom: 100%; color: #fff; background: var(--marker); font-size: var(--fs-small); font-weight: 700; line-height: 1; padding: 2px 4px; border-radius: 3px 3px 3px 0; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.markup-high { --m: var(--marker-high); --m-text: #fff; }
+.markup-medium { --m: var(--marker-medium); --m-text: var(--marker-medium-text); }
+.markup-low { --m: var(--marker-low); --m-text: #fff; }
+.markup { position: absolute; display: block; min-height: 0; border: 2px solid var(--m); background: transparent; padding: 0; border-radius: 2px; cursor: pointer; min-width: 4px; min-height: 4px; }
+.markup:hover:not(:disabled) { background: rgba(255, 221, 0, 0.18); border-color: var(--m); }
+/* The selected flag: thicker box, yellow fill and a dark ring, whatever its severity */
+.markup.selected { border-width: 3px; background: rgba(255, 221, 0, 0.3); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1c2228; z-index: 1; }
+.markup.selected .markup-num { outline: 2px solid #1c2228; }
+.markup:focus-visible { outline: 2px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 4px var(--m); }
+.markup-num { position: absolute; left: -2px; bottom: 100%; color: var(--m-text); background: var(--m); font-size: var(--fs-small); font-weight: 700; line-height: 1; padding: 2px 4px; border-radius: 3px 3px 3px 0; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 /* The one piece of motion in the app: the selected box flashes so it is easy to find. */
 .markup.flash { animation: flash 0.45s ease-in-out 5; }
 @keyframes flash {
@@ -285,7 +293,7 @@ table { border-collapse: collapse; }
 }
 
 /* List shown when a click lands on more than one flag box */
-.box-picker { position: absolute; z-index: 5; min-width: 240px; max-width: 340px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); padding: var(--s1); transform: translate(8px, 8px); cursor: default; }
+.box-picker { position: absolute; z-index: 5; width: max-content; min-width: 240px; max-width: min(340px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); padding: var(--s1); cursor: default; }
 .box-picker-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-detail); color: var(--text-3); padding: var(--s1) var(--s2); }
 .box-picker ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
 .box-picker li button { display: flex; gap: var(--s2); align-items: center; width: 100%; min-height: var(--row); border: 0; background: transparent; padding: 0 var(--s2); border-radius: var(--radius); font-size: var(--fs-detail); white-space: nowrap; overflow: hidden; }
@@ -368,3 +376,7 @@ a.button.primary:hover { background: var(--accent-hover); border-color: var(--ac
 .data-table td.clamp span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .open-job > h1 { margin-bottom: var(--s2); }
 .open-job > .page-intro { margin-bottom: var(--s4); }
+.unexported { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-detail); color: #4d3b00; background: #fff7dc; border: 1px solid #ecd9a0; border-radius: var(--radius); padding: 2px var(--s2); white-space: nowrap; }
+.toolbar .primary, .toolbar .quiet { flex: none; }
+.triage-toolbar { flex-wrap: nowrap; }
+.triage-toolbar h1 { flex: none; }

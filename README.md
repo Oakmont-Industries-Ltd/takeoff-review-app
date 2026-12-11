@@ -45,11 +45,12 @@ The **Flags** page lists every flag: number, severity, title, status, and the sc
 
 ## The drawing
 
-On a wide screen the drawing shows next to the flag list. On a small screen, click **Show on drawing** in the flag panel.
+On a wide screen the drawing shows next to the flag list. On a small screen, click **Show on drawing** in the flag panel. On a window narrower than about 1100 pixels, the flag panel slides over the page. Close it with Esc or the X.
 
 - Clicking a flag opens the drawing on that page, zooms to the box and makes it flash.
 - When a flag has several locations, the panel shows "1 of 3". Use **Next** and **Back** to step through them.
-- Each box is blue with the flag number on its corner. The selected flag has a thicker box with a yellow fill. Click a box to open that flag. Severity shows on the badge in the panel.
+- Each box is coloured by severity (red for high, amber for medium, grey for low) with the flag number on its corner. The selected flag has a thicker box with a yellow fill and a dark outline. Click a box to open that flag.
+- When boxes overlap, the list of flags there always opens inside the drawing area.
 - When boxes sit on top of each other, a click shows a small list of the flags there. Click the one you want.
 - Use the sheet list at the top to jump to a sheet. Long sheet titles are cut short. Hover to see the full title. Use the zoom in and zoom out buttons (the magnifying glasses) to zoom, and **Fit to width** to see the whole width again.
 - Drag the drawing with the mouse to move around.
@@ -71,7 +72,7 @@ The browser can lose saved data, for example when someone clears the browser his
 
 - Click **Export changes** on the triage board. A small file downloads, named like `triage-changes_job_run_date.json`.
 - **Once a week, move that file into your own folder for the job** (for example the job folder on the shared drive).
-- A yellow reminder shows at the top of the page whenever you have changes that you have not exported.
+- A yellow reminder with an **Export changes** button shows at the top of the page whenever you have changes that you have not exported. On the triage board the reminder sits next to the board's own **Export changes** button instead.
 - To bring changes back, for example on another computer, open the same job and click **Import changes** on the triage board. Pick the exported file. If a flag was changed in both places, the newer change wins.
 
 ## The takeoff

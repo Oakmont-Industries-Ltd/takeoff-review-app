@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useWide } from '../lib/useWide';
 import { useNavigate } from 'react-router-dom';
 import { useJob } from '../store';
 import { carriedTotals, safeFileName, sortLinesByScope, takeoffRows } from '../lib/exports';
@@ -19,6 +20,7 @@ function formatTotals(t: Record<string, number>): string {
 
 export function TakeoffPage() {
   const { result, selectFlag, selection, showPage, flagById } = useJob();
+  const wide = useWide();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
 
@@ -48,7 +50,7 @@ export function TakeoffPage() {
   };
 
   return (
-    <div className={`takeoff-layout${selection.flagId ? ' has-panel' : ''}`}>
+    <div className={`takeoff-layout${selection.flagId && wide ? ' has-panel' : ''}`}>
       <div className="page-pad takeoff-main">
         <div className="page-head">
           <h1>Takeoff</h1>
@@ -155,7 +157,7 @@ export function TakeoffPage() {
         ))}
       </div>
       {selection.flagId && (
-        <div className="panel-col">
+        <div className={wide ? 'panel-col' : 'panel-overlay'}>
           <FlagPanel showDrawingLink />
         </div>
       )}

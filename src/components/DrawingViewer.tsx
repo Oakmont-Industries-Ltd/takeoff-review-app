@@ -229,6 +229,23 @@ export function DrawingViewer() {
 
   // When a click lands on more than one flag box, list those flags to pick from.
   const [picker, setPicker] = useState<{ left: number; top: number; boxes: PageBox[] } | null>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  // Keep the list fully inside the visible drawing area, even when the side panel narrows it.
+  useLayoutEffect(() => {
+    const el = pickerRef.current;
+    const area = scrollRef.current;
+    if (!picker || !el || !area) return;
+    const a = area.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const margin = 8;
+    let dx = 0;
+    let dy = 0;
+    if (r.right > a.right - margin) dx = a.right - margin - r.right;
+    if (r.left + dx < a.left + margin) dx = a.left + margin - r.left;
+    if (r.bottom > a.bottom - margin) dy = a.bottom - margin - r.bottom;
+    if (r.top + dy < a.top + margin) dy = a.top + margin - r.top;
+    if (dx || dy) setPicker({ ...picker, left: picker.left + dx, top: picker.top + dy });
+  }, [picker]);
   useEffect(() => setPicker(null), [page, zoom, docId]);
   useEffect(() => {
     if (!picker) return;
@@ -250,7 +267,7 @@ export function DrawingViewer() {
     const py = e.clientY - rect.top;
     const hits = boxesAtPoint(boxes, px / scale, py / scale, 3 / scale);
     if (hits.length > 1) {
-      setPicker({ left: px, top: py, boxes: hits });
+      setPicker({ left: px + 8, top: py + 8, boxes: hits });
     } else {
       setPicker(null);
       const one = hits[0] ?? b;
@@ -387,7 +404,7 @@ export function DrawingViewer() {
                   return (
                     <button
                       key={`${b.flagId}-${b.locIndex}-${flashKey && current ? flashKey : ''}`}
-                      className={`markup${selected ? ' selected' : ''}${current && flashKey ? ' flash' : ''}`}
+                      className={`markup markup-${b.severity}${selected ? ' selected' : ''}${current && flashKey ? ' flash' : ''}`}
                       style={{
                         left: css.left,
                         top: css.top,
@@ -406,7 +423,7 @@ export function DrawingViewer() {
                 })}
               </div>
               {picker && (
-                <div className="box-picker" role="dialog" aria-label="Flags here" style={{ left: picker.left, top: picker.top }}>
+                <div ref={pickerRef} className="box-picker" role="dialog" aria-label="Flags here" style={{ left: picker.left, top: picker.top }}>
                   <div className="box-picker-head">
                     <span>{picker.boxes.length} flags here. Pick one.</span>
                     <button className="link" onClick={() => setPicker(null)} aria-label="Close">

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useWide } from '../lib/useWide';
 import { useNavigate } from 'react-router-dom';
 import { useJob } from '../store';
 import { filterFlags } from '../lib/filters';
@@ -9,7 +10,8 @@ import { FlagPanel } from '../components/FlagPanel';
 import type { Flag, FlagStatus } from '../types';
 
 export function TriagePage() {
-  const { liveFlags, filter, moveFlag, selectFlag, selection, exportChanges, importChanges, triage } = useJob();
+  const { liveFlags, filter, moveFlag, selectFlag, selection, exportChanges, importChanges, triage, unexported } = useJob();
+  const wide = useWide();
   const navigate = useNavigate();
   const shown = useMemo(() => filterFlags(liveFlags, filter).sort((a, b) => a.number - b.number), [liveFlags, filter]);
   const [dragOver, setDragOver] = useState<FlagStatus | null>(null);
@@ -33,15 +35,21 @@ export function TriagePage() {
   };
 
   return (
-    <div className={`triage-layout${selection.flagId ? ' has-panel' : ''}`}>
+    <div className={`triage-layout${selection.flagId && wide ? ' has-panel' : ''}`}>
       <div className="triage-main">
-        <div className="toolbar">
+        <div className="toolbar triage-toolbar">
           <h1>Triage board</h1>
-          <span className="muted">
-            {changeCount === 0
-              ? 'No changes yet. Drag a card to another column to change its status.'
-              : `${changeCount} flag${changeCount === 1 ? '' : 's'} changed on this computer. The result file is never changed.`}
-          </span>
+          {unexported ? (
+            <span className="unexported" role="status" title="Browser storage can be cleared, so export now and then.">
+              {changeCount} flag{changeCount === 1 ? '' : 's'} changed, not exported yet.
+            </span>
+          ) : (
+            <span className="muted">
+              {changeCount === 0
+                ? 'No changes yet. Drag a card to another column to change its status.'
+                : `${changeCount} flag${changeCount === 1 ? '' : 's'} changed on this computer and exported. The result file is never changed.`}
+            </span>
+          )}
           {message && <span className="notice-inline">{message}</span>}
           <button className="quiet" onClick={() => importInput.current?.click()}>
             Import changes
@@ -140,7 +148,7 @@ export function TriagePage() {
         </div>
       </div>
       {selection.flagId && (
-        <div className="panel-col">
+        <div className={wide ? 'panel-col' : 'panel-overlay'}>
           <FlagPanel showDrawingLink />
         </div>
       )}
