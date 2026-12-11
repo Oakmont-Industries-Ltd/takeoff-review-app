@@ -21,14 +21,16 @@ export function FlagsPage() {
   // Up and Down arrows move through the list, unless Mike is typing in a box.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const down = e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J';
+      const up = e.key === 'ArrowUp' || e.key === 'k' || e.key === 'K';
+      if (!down && !up) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.closest('input, select, textarea, [contenteditable="true"], .modal-back, .box-picker') || t.isContentEditable)) return;
       if (shown.length === 0) return;
       e.preventDefault();
       const i = shown.findIndex((f) => f.id === selection.flagId);
-      const next = i < 0 ? 0 : Math.max(0, Math.min(shown.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
+      const next = i < 0 ? 0 : Math.max(0, Math.min(shown.length - 1, i + (down ? 1 : -1)));
       if (shown[next].id !== selection.flagId) selectFlag(shown[next].id);
     };
     window.addEventListener('keydown', onKey);
@@ -39,7 +41,7 @@ export function FlagsPage() {
     <div className={`flags-layout${wide ? ' wide' : ''}${selection.flagId ? ' has-panel' : ''}`}>
       <div className="flags-list">
         <FlagFilters shown={shown.length} total={liveFlags.length} />
-        <div className="table-scroll" tabIndex={0} aria-label="Flag list. Use the Up and Down arrow keys to move through it.">
+        <div className="table-scroll" tabIndex={0} aria-label="Flag list. Use the Up and Down arrow keys, or J and K, to move through it.">
           <table className="data-table flag-table">
             <colgroup>
               <col className="col-no" />
@@ -58,7 +60,8 @@ export function FlagsPage() {
             <tbody>
               {shown.map((f) => {
                 const selected = f.id === selection.flagId;
-                const meta = `${scopeLabel(f.scope)}, ${CATEGORY_LABEL[f.category] ?? f.category}`;
+                const meta = scopeLabel(f.scope);
+                const category = CATEGORY_LABEL[f.category] ?? f.category;
                 return (
                   <tr
                     key={f.id}
@@ -70,7 +73,7 @@ export function FlagsPage() {
                     <td>
                       <SeverityBadge severity={f.severity} />
                     </td>
-                    <td title={`${f.title}\n${meta}`}>
+                    <td title={`${f.title}\n${meta}, ${category}`}>
                       <span className="flag-title">
                         {f.title}
                         {!hasPosition(f) && <NoPositionTag />}

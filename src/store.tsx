@@ -1,7 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { BBox, Flag, FlagStatus, TakeoffResult } from './types';
+import type { BBox, TakeoffResult } from './types';
 import { checkResultText } from './lib/schema';
 import { matchPdf, isPdf, sortPicked, NO_JSON_MESSAGE, type OpenFailure } from './lib/files';
+import {
+  PROGRESS_FILE,
+  findProgressFile,
+  findResultFile,
+  folderPermission,
+  matchByName,
+  matchByPageCount,
+  writeProgress,
+  type PickedFolder,
+} from './lib/folder';
 import { LAST_JOB_KEY, clearSavedPdfs, idbDelete, idbGet, idbSet, pdfKey, type SavedJob } from './lib/idb';
 import { openPdf, type PDFDocumentProxy } from './lib/pdf';
 import {
@@ -13,17 +23,20 @@ import {
   mergeImport,
   moveFlag as moveFlagPure,
   parseImport,
+  restoreChange,
   saveTriage,
+  type LiveFlag,
+  type ReviewStatus,
+  type TriageChange,
   type TriageState,
 } from './lib/triage';
 import { EMPTY_FILTER, type FlagFilter } from './lib/filters';
 import { downloadText } from './lib/excel';
-import { safeFileName } from './lib/exports';
 
 export interface ViewState {
   docId: string | null;
   page: number;
-  /** Pixels per PDF point. null means fit to width. */
+  /** Zoom level in times the fit-to-width size (2, 4, 8...). null means fit to width. */
   zoom: number | null;
 }
 
@@ -47,12 +60,30 @@ export interface OpenOutcome {
   failure?: OpenFailure;
 }
 
+/** Where Mike's work is saved besides this browser. */
+export interface SaveState {
+  /** "folder": saved into the job folder by itself. "download": Mike downloads the progress file. */
+  mode: 'folder' | 'download';
+  folderName: string | null;
+  /** The browser needs Mike's OK (one click) before the app can save into the folder. */
+  needsPermission: boolean;
+  savedAt: string | null;
+  error: string | null;
+}
+
+interface SavedFolder {
+  handle: FileSystemDirectoryHandle;
+  jobId: string;
+  runId: string;
+}
+const FOLDER_KEY = 'job-folder';
+
 interface JobContextValue {
   loading: boolean;
   result: TakeoffResult | null;
   resultFileName: string;
-  liveFlags: Flag[];
-  flagById: Map<string, Flag>;
+  liveFlags: LiveFlag[];
+  flagById: Map<string, LiveFlag>;
   pdfFiles: Record<string, File>;
   pdfNotice: string | null;
   unmatchedPdfs: File[];
@@ -64,6 +95,13 @@ interface JobContextValue {
   view: ViewState;
   focus: FocusRequest | null;
   openFiles: (files: File[]) => Promise<OpenOutcome>;
+  openFolder: (folder: PickedFolder) => Promise<OpenOutcome>;
+  save: SaveState;
+  allowFolderSave: () => Promise<void>;
+  skipped: ReadonlySet<string>;
+  markSkipped: (flagId: string) => void;
+  resetSkipped: () => void;
+  restoreFlag: (flagId: string, previous: TriageChange | undefined) => void;
   addPdfs: (files: File[]) => Promise<string[]>;
   assignPdf: (docId: string, file: File) => Promise<void>;
   closeJob: () => Promise<void>;
@@ -71,7 +109,7 @@ interface JobContextValue {
   selectFlag: (flagId: string | null, opts?: { locIndex?: number; focus?: boolean }) => void;
   showPage: (docId: string, page: number) => void;
   setZoom: (zoom: number | null) => void;
-  moveFlag: (flagId: string, status: FlagStatus, pmAnswer?: string) => void;
+  moveFlag: (flagId: string, status: ReviewStatus, pmAnswer?: string) => void;
   exportChanges: () => void;
   importChanges: (file: File) => Promise<string>;
 }
@@ -107,6 +145,10 @@ export function JobProvider({ children }: { children: ReactNode }) {
   const [selection, setSelection] = useState<Selection>({ flagId: null, locIndex: 0 });
   const [view, setView] = useState<ViewState>({ docId: null, page: 1, zoom: null });
   const [focus, setFocus] = useState<FocusRequest | null>(null);
+  const [folder, setFolder] = useState<{ handle: FileSystemDirectoryHandle; permission: PermissionState } | null>(null);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const pdfCache = useRef(new Map<string, { file: File; promise: Promise<PDFDocumentProxy> }>());
   const focusKey = useRef(0);
 
@@ -127,6 +169,10 @@ export function JobProvider({ children }: { children: ReactNode }) {
       const firstSheet = r.sheets?.[0];
       setView({ docId: firstSheet?.document_id ?? r.documents[0]?.id ?? null, page: firstSheet?.page ?? 1, zoom: null });
       setFocus(null);
+      setFolder(null);
+      setSavedAt(null);
+      setSaveError(null);
+      setSkipped(new Set());
     },
     [resetDocs, setTriage],
   );
@@ -148,6 +194,10 @@ export function JobProvider({ children }: { children: ReactNode }) {
           else missing++;
         }
         setPdfFiles(files);
+        const savedFolder = await idbGet<SavedFolder>(FOLDER_KEY).catch(() => undefined);
+        if (savedFolder && savedFolder.jobId === checked.result.job.id && savedFolder.runId === checked.result.run.id) {
+          setFolder({ handle: savedFolder.handle, permission: await folderPermission(savedFolder.handle, false) });
+        }
         if (missing > 0 && Object.keys(files).length < checked.result.documents.length) {
           const hadAny = localStorage.getItem('oakmont-pdfs-picked') === '1';
           if (hadAny) setPdfNotice(PDF_NOT_KEPT);
@@ -244,6 +294,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
         setPdfNotice(null);
       }
       startJob(r, jsons[0].name);
+      await idbDelete(FOLDER_KEY).catch(() => {});
       try {
         await idbSet(LAST_JOB_KEY, { text, fileName: jsons[0].name, savedAt: new Date().toISOString() } satisfies SavedJob);
       } catch {
@@ -260,6 +311,95 @@ export function JobProvider({ children }: { children: ReactNode }) {
       return { ok: true, problems: [], notes };
     },
     [result, pdfFiles, startJob, placePdfs, addPdfs],
+  );
+
+  const openFolder = useCallback(
+    async (picked: PickedFolder): Promise<OpenOutcome> => {
+      const where = picked.name ? `the folder "${picked.name}"` : 'this folder';
+      const resultItem = findResultFile(picked.items);
+      if (!resultItem) {
+        return {
+          ok: false,
+          problems: [`There is no takeoff result file (result.json) in ${where}. Pick the job's folder, the one that holds result.json.`],
+          notes: [],
+          failure: 'no-json',
+        };
+      }
+      const notes: string[] = [];
+      const text = await resultItem.file.text();
+      const checked = checkResultText(text);
+      if (!checked.ok) return { ok: false, problems: checked.problems, notes, failure: checked.reason === 'schema' ? 'format' : 'error' };
+      const r = checked.result;
+      await clearSavedPdfs().catch(() => {});
+      setPdfNotice(null);
+      startJob(r, resultItem.path);
+      try {
+        await idbSet(LAST_JOB_KEY, { text, fileName: resultItem.path, savedAt: new Date().toISOString() } satisfies SavedJob);
+      } catch {
+        notes.push('The browser could not keep this job for next time. It works now, but after a refresh you will need to open it again.');
+      }
+
+      // Drawings: by name first, then by page count. Ask Mike only when two PDFs could both be the one.
+      const byName = matchByName(r.documents, picked.items);
+      const found: Record<string, File> = {};
+      for (const [id, item] of Object.entries(byName.matched)) found[id] = item.file;
+      let unsure: File[] = [];
+      if (byName.missing.length && byName.spare.length) {
+        const counted: { item: (typeof byName.spare)[number]; pages: number }[] = [];
+        for (const item of byName.spare.slice(0, 40)) {
+          try {
+            const doc = await openPdf(item.file);
+            counted.push({ item, pages: doc.numPages });
+            doc.loadingTask.destroy();
+          } catch {
+            // Not a readable PDF. Leave it out.
+          }
+        }
+        const byPages = matchByPageCount(byName.missing, counted);
+        for (const [id, item] of Object.entries(byPages.matched)) found[id] = item.file;
+        unsure = Array.from(new Set(Object.values(byPages.unsure).flat().map((i) => i.file)));
+      }
+      setPdfFiles(found);
+      setUnmatchedPdfs(unsure);
+      if (Object.keys(found).length) await keepPdfs(found);
+      if (unsure.length) notes.push('Some drawings could not be told apart. Choose which file is which below.');
+
+      // Saved progress in the folder.
+      const progress = findProgressFile(picked.items);
+      if (progress) {
+        const parsed = parseImport(await progress.file.text(), r.job.id, r.run.id, new Set(r.flags.map((f) => f.id)));
+        if (parsed.ok) {
+          const t = triageRef.current;
+          if (t) {
+            const merged = mergeImport(t, parsed.changes);
+            const next = { ...merged, last_exported_at: merged.last_changed_at };
+            setTriage(next);
+            const st = storage();
+            if (st) {
+              try {
+                saveTriage(st, next);
+              } catch {
+                // Storage full. The progress is still on screen.
+              }
+            }
+          }
+          notes.push(`Picked up your saved progress from ${progress.path} (${parsed.count} flag${parsed.count === 1 ? '' : 's'} already reviewed).`);
+        } else {
+          notes.push(`The progress file ${progress.path} was not loaded. ${parsed.problem}`);
+        }
+      }
+
+      // Saving into the folder (Chrome and Edge).
+      if (picked.handle) {
+        const permission = await folderPermission(picked.handle, true);
+        setFolder({ handle: picked.handle, permission });
+        await idbSet(FOLDER_KEY, { handle: picked.handle, jobId: r.job.id, runId: r.run.id } satisfies SavedFolder).catch(() => {});
+      } else {
+        await idbDelete(FOLDER_KEY).catch(() => {});
+      }
+      return { ok: true, problems: [], notes };
+    },
+    [startJob, keepPdfs, setTriage],
   );
 
   const assignPdf = useCallback(
@@ -283,9 +423,11 @@ export function JobProvider({ children }: { children: ReactNode }) {
     setPdfFiles({});
     setUnmatchedPdfs([]);
     setPdfNotice(null);
+    setFolder(null);
     await idbDelete(LAST_JOB_KEY).catch(() => {});
+    await idbDelete(FOLDER_KEY).catch(() => {});
     await clearSavedPdfs().catch(() => {});
-  }, [resetDocs]);
+  }, [resetDocs, setTriage]);
 
   const getPdf = useCallback(
     (docId: string) => {
@@ -340,19 +482,82 @@ export function JobProvider({ children }: { children: ReactNode }) {
   }, [setTriage]);
 
   const moveFlag = useCallback(
-    (flagId: string, status: FlagStatus, pmAnswer?: string) => {
+    (flagId: string, status: ReviewStatus, pmAnswer?: string) => {
       updateTriage((t) => moveFlagPure(t, flagId, status, pmAnswer));
     },
     [updateTriage],
   );
 
+  const restoreFlag = useCallback(
+    (flagId: string, previous: TriageChange | undefined) => updateTriage((t) => restoreChange(t, flagId, previous)),
+    [updateTriage],
+  );
+
+  const markSkipped = useCallback((flagId: string) => setSkipped((prev) => new Set(prev).add(flagId)), []);
+  const resetSkipped = useCallback(() => setSkipped(new Set()), []);
+
+  /** The progress file is named review_progress.json, so it loads by itself when it sits in the job folder. */
   const exportChanges = useCallback(() => {
     if (!triage || !result) return;
     const { file } = buildExport(triage);
-    const date = file.exported_at.slice(0, 10);
-    downloadText(`triage-changes_${safeFileName(result.job.id)}_${safeFileName(result.run.id)}_${date}.json`, JSON.stringify(file, null, 2));
+    downloadText(PROGRESS_FILE, JSON.stringify(file, null, 2));
     updateTriage((t) => ({ ...t, last_exported_at: file.exported_at }));
+    setSavedAt(file.exported_at);
   }, [triage, result, updateTriage]);
+
+  // Save into the job folder after every change, when the browser allows it.
+  const saving = useRef(false);
+  const [saveTick, setSaveTick] = useState(0);
+  useEffect(() => {
+    if (!folder || folder.permission !== 'granted' || !triage || !hasUnexported(triage) || saving.current) return;
+    const timer = setTimeout(async () => {
+      const t = triageRef.current;
+      if (!t) return;
+      saving.current = true;
+      try {
+        const { file } = buildExport(t);
+        await writeProgress(folder.handle, JSON.stringify(file, null, 2));
+        setSaveError(null);
+        setSavedAt(file.exported_at);
+        // Only mark it saved if nothing changed while writing. Otherwise this runs again.
+        if (triageRef.current === t) {
+          const next = { ...t, last_exported_at: file.exported_at };
+          setTriage(next);
+          const st = storage();
+          if (st) {
+            try {
+              saveTriage(st, next);
+            } catch {
+              // ignore
+            }
+          }
+        }
+      } catch {
+        setSaveError('Could not save into the job folder. Use "Download progress file" instead, and put the file in the job folder.');
+        setFolder((f) => (f ? { ...f, permission: 'denied' } : f));
+      } finally {
+        saving.current = false;
+        // Run again in case Mike changed something while it was writing.
+        setSaveTick((n) => n + 1);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [folder, triage, setTriage, saveTick]);
+
+  const allowFolderSave = useCallback(async () => {
+    if (!folder) return;
+    const permission = await folderPermission(folder.handle, true);
+    setFolder({ ...folder, permission });
+    if (permission === 'granted') setSaveError(null);
+  }, [folder]);
+
+  const save: SaveState = {
+    mode: folder && folder.permission !== 'denied' ? 'folder' : 'download',
+    folderName: folder?.handle.name ?? null,
+    needsPermission: !!folder && folder.permission === 'prompt',
+    savedAt,
+    error: saveError,
+  };
 
   const importChanges = useCallback(
     async (file: File) => {
@@ -382,6 +587,13 @@ export function JobProvider({ children }: { children: ReactNode }) {
     view,
     focus,
     openFiles,
+    openFolder,
+    save,
+    allowFolderSave,
+    skipped,
+    markSkipped,
+    resetSkipped,
+    restoreFlag,
     addPdfs,
     assignPdf,
     closeJob,

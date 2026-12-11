@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useJob, type OpenOutcome } from '../store';
 import { SEVERITIES, STATUSES, STATUS_LABEL, plainWords, scopeLabel } from '../lib/labels';
@@ -6,6 +6,7 @@ import { PickPdfButton } from '../components/PickPdfButton';
 import { SeverityBadge } from '../components/Badges';
 import { drawingSetText, formatDate, isBlank, scoreTable } from '../lib/runinfo';
 import { failureText } from '../lib/files';
+import { canSaveToFolder, foundDetail, fromInputFiles, walkEntry, walkHandle, type PickedFolder } from '../lib/folder';
 
 async function fetchAsFile(url: string, name: string, type: string): Promise<File> {
   const res = await fetch(url);
@@ -13,66 +14,98 @@ async function fetchAsFile(url: string, name: string, type: string): Promise<Fil
   return new File([await res.blob()], name, { type });
 }
 
+type DirPicker = (o?: { mode?: 'read' | 'readwrite'; id?: string }) => Promise<FileSystemDirectoryHandle>;
+type HandleItem = DataTransferItem & { getAsFileSystemHandle?: () => Promise<FileSystemHandle | null> };
+
 export function HomePage() {
   const { result, loading } = useJob();
+  const [outcome, setOutcome] = useState<OpenOutcome | null>(null);
+  const [busy, setBusy] = useState(false);
   if (loading) return <div className="page-pad">Loading the last job…</div>;
+  // While a job opens, its overview is not shown, so nothing half-loaded is on screen.
+  const showJob = result && !busy;
   return (
     <div className="page-pad home">
-      {result ? <RunPanel /> : null}
-      <OpenJob />
+      {busy && (
+        <section className="card" role="status">
+          <h1>Opening the job…</h1>
+          <p className="muted">Reading the folder and matching the drawings. Large drawing sets take a few seconds.</p>
+        </section>
+      )}
+      {showJob ? <JobOverview notes={outcome?.ok ? outcome.notes : []} /> : null}
+      <OpenJob outcome={outcome} setOutcome={setOutcome} busy={busy} setBusy={setBusy} />
+      {showJob ? <RunDetails /> : null}
     </div>
   );
 }
 
-function OpenJob() {
-  const { openFiles, result, unmatchedPdfs, assignPdf, pdfFiles, pdfNotice, closeJob } = useJob();
-  const input = useRef<HTMLInputElement>(null);
+function OpenJob({
+  outcome,
+  setOutcome,
+  busy,
+  setBusy,
+}: {
+  outcome: OpenOutcome | null;
+  setOutcome: (o: OpenOutcome | null) => void;
+  busy: boolean;
+  setBusy: (b: boolean) => void;
+}) {
+  const { openFiles, openFolder, result, unmatchedPdfs, assignPdf, pdfFiles, pdfNotice, closeJob } = useJob();
+  const filesInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [outcome, setOutcome] = useState<OpenOutcome | null>(null);
 
-  const open = async (files: File[]) => {
-    if (!files.length) return;
+  const run = async (work: () => Promise<OpenOutcome>, failMessage: string) => {
     setBusy(true);
+    setOutcome(null);
     try {
-      setOutcome(await openFiles(files));
+      setOutcome(await work());
     } catch {
-      setOutcome({ ok: false, problems: ['Something went wrong while opening the files. Please try again.'], notes: [], failure: 'error' });
+      setOutcome({ ok: false, problems: [failMessage], notes: [], failure: 'error' });
     } finally {
       setBusy(false);
     }
+  };
+  const open = (files: File[]) => files.length && run(() => openFiles(files), 'Something went wrong while opening the files. Please try again.');
+  const openPicked = (picked: PickedFolder) => run(() => openFolder(picked), 'Something went wrong while opening the folder. Please try again.');
+
+  // Chrome and Edge: the folder picker, which also lets the app save into the folder. Other browsers: a folder upload box.
+  const pickFolder = async () => {
+    const picker = (window as unknown as { showDirectoryPicker?: DirPicker }).showDirectoryPicker;
+    if (!canSaveToFolder() || !picker) {
+      folderInput.current?.click();
+      return;
+    }
+    let handle: FileSystemDirectoryHandle;
+    try {
+      handle = await picker({ mode: 'readwrite', id: 'takeoff-job' });
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') folderInput.current?.click();
+      return;
+    }
+    await run(async () => openFolder(await walkHandle(handle)), 'Something went wrong while reading the folder. Please try again.');
   };
 
   const openDemo = async () => {
     const base = import.meta.env.BASE_URL;
-    setBusy(true);
-    try {
+    await run(async () => {
       const files = await Promise.all([
         fetchAsFile(`${base}demo/demo-job.json`, 'demo-job.json', 'application/json'),
         fetchAsFile(`${base}demo/demo-job.pdf`, 'demo-job.pdf', 'application/pdf'),
       ]);
-      setOutcome(await openFiles(files));
-    } catch {
-      setOutcome({ ok: false, problems: ['The demo job could not be loaded. Refresh the page and try again.'], notes: [], failure: 'error' });
-    } finally {
-      setBusy(false);
-    }
+      return openFolder({ name: 'Demo Tower', items: files.map((file) => ({ path: file.name.replace('demo-job.json', 'result.json'), file })) });
+    }, 'The demo job could not be loaded. Refresh the page and try again.');
   };
 
   // Dev mode only: reads the files in ./data. This button is not in the built site.
   const openTestJob = async () => {
-    setBusy(true);
-    try {
+    await run(async () => {
       const names: string[] = await (await fetch('/__testdata/index.json')).json();
       const files = await Promise.all(
         names.map((n) => fetchAsFile(`/__testdata/${encodeURIComponent(n)}`, n, n.endsWith('.pdf') ? 'application/pdf' : 'application/json')),
       );
-      setOutcome(await openFiles(files));
-    } catch {
-      setOutcome({ ok: false, problems: ['No test job found in the ./data folder. Put a result.json and its PDFs there.'], notes: [], failure: 'error' });
-    } finally {
-      setBusy(false);
-    }
+      return openFiles(files);
+    }, 'No test job found in the ./data folder. Put a result.json and its PDFs there.');
   };
 
   const missingDocs = result ? result.documents.filter((d) => !pdfFiles[d.id]) : [];
@@ -85,21 +118,49 @@ function OpenJob() {
     onDrop: (e: React.DragEvent) => {
       e.preventDefault();
       setDragging(false);
-      open(Array.from(e.dataTransfer.files));
+      // Read everything now: the browser forgets the dropped items once this handler ends.
+      const items = Array.from(e.dataTransfer.items ?? []).filter((i) => i.kind === 'file') as HandleItem[];
+      const handles = items.map((i) => (i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(() => null) : Promise.resolve(null)));
+      const entries = items.map((i) => i.webkitGetAsEntry?.() ?? null);
+      const files = Array.from(e.dataTransfer.files);
+      (async () => {
+        for (const h of await Promise.all(handles)) {
+          if (h && h.kind === 'directory') return openPicked(await walkHandle(h as FileSystemDirectoryHandle));
+        }
+        const dir = entries.find((en) => en?.isDirectory);
+        if (dir) return openPicked(await walkEntry(dir as FileSystemDirectoryEntry));
+        return open(files);
+      })();
     },
   };
-  const fileInput = (
-    <input
-      ref={input}
-      type="file"
-      multiple
-      accept=".json,application/json,.pdf,application/pdf"
-      hidden
-      onChange={(e) => {
-        open(Array.from(e.target.files ?? []));
-        e.target.value = '';
-      }}
-    />
+  const hiddenInputs = (
+    <>
+      <input
+        ref={filesInput}
+        type="file"
+        multiple
+        accept=".json,application/json,.pdf,application/pdf"
+        hidden
+        onChange={(e) => {
+          open(Array.from(e.target.files ?? []));
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={(el) => {
+          folderInput.current = el;
+          el?.setAttribute('webkitdirectory', '');
+        }}
+        type="file"
+        hidden
+        data-testid="folder-input"
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = '';
+          if (files.length) openPicked(fromInputFiles(files));
+        }}
+      />
+    </>
   );
   const testButton = import.meta.env.DEV && (
     <button className="quiet" disabled={busy} onClick={openTestJob} title="Developer only. Reads the ./data folder.">
@@ -109,7 +170,6 @@ function OpenJob() {
 
   const messages = (
     <>
-      {busy && <p className="muted">Opening…</p>}
       {outcome && !outcome.ok && (
         <div className="problems" role="alert">
           <h2>{failureText(outcome.failure).heading}</h2>
@@ -126,7 +186,7 @@ function OpenJob() {
           {outcome.failure === 'format' && <p className="muted">Send this list and the file to whoever runs the takeoff agents.</p>}
         </div>
       )}
-      {outcome?.notes.length ? (
+      {outcome?.notes.length && !(result && outcome.ok) ? (
         <ul className="notes">
           {outcome.notes.map((n, i) => (
             <li key={i}>{n}</li>
@@ -145,68 +205,60 @@ function OpenJob() {
     return (
       <section className="card open-job">
         <h1>Open a job</h1>
-        <p className="page-intro">Check a takeoff run: its flags on the drawings, the takeoff lines and the RFI log.</p>
+        <p className="page-intro">Pick the job's folder. The app finds the takeoff results, the drawings and your saved progress in it.</p>
         <div className={`dropzone${dragging ? ' dragging' : ''}`} {...dropProps}>
-          <p>
-            Drag the job's <strong>result.json</strong> and its <strong>drawing PDFs</strong> here.
+          <button className="primary big" disabled={busy} onClick={pickFolder}>
+            Open job folder
+          </button>
+          <p>or drag the job folder onto this box</p>
+          <p className="small">
+            <button className="link" disabled={busy} onClick={() => filesInput.current?.click()}>
+              Pick the files one by one instead
+            </button>
           </p>
           <div className="actions">
-            <button className="primary" disabled={busy} onClick={() => input.current?.click()}>
-              Pick files from this computer
-            </button>
-            <button disabled={busy} onClick={openDemo}>
+            <button className="quiet" disabled={busy} onClick={openDemo}>
               Try the demo job
             </button>
             {testButton}
           </div>
-          <p className="muted small">Pick several files at once by holding Ctrl (Cmd on a Mac). Files stay on this computer.</p>
-          {fileInput}
+          {hiddenInputs}
         </div>
         {messages}
+        <p className="muted small">Files you open stay on this computer. Nothing is uploaded.</p>
       </section>
     );
   }
 
   return (
-    <section className={`card open-job${dragging ? ' dragging' : ''}`} {...dropProps} aria-label="Open another job">
-      <div className="open-job-row">
-        <h2 style={{ margin: 0 }}>Open another job</h2>
-        <p>Drag a result.json and its PDFs onto this box, or</p>
-        <button disabled={busy} onClick={() => input.current?.click()}>
-          Pick files
-        </button>
-        <button className="quiet" disabled={busy} onClick={openDemo}>
-          Try the demo job
-        </button>
-        {testButton}
-        <span className="spacer" />
-        <button className="quiet" onClick={() => closeJob().then(() => setOutcome(null))}>
-          Close this job
-        </button>
-        {fileInput}
-      </div>
-      {messages}
-
+    <>
       {(missingDocs.length > 0 || unmatchedPdfs.length > 0) && (
-        <div className="doc-list">
-          <h3>Drawing files</h3>
+        <section className="card doc-list">
+          <h2>Drawings</h2>
+          {unmatchedPdfs.length > 0 ? (
+            <p>Some drawings could not be told apart by name or page count. Choose which file is which.</p>
+          ) : (
+            <p className="muted">
+              Flags on drawings that are not open still show in the list, just without the drawing. Pick a PDF if you have it somewhere else.
+            </p>
+          )}
           <table>
             <tbody>
               {result.documents.map((d) => (
                 <tr key={d.id}>
                   <td>{d.file.split('/').pop()}</td>
-                  <td>{pdfFiles[d.id] ? <span className="ok">Open</span> : <span className="muted">Not picked yet</span>}</td>
+                  <td>{pdfFiles[d.id] ? <span className="ok">Found</span> : <span className="muted">Not in the folder</span>}</td>
                   <td>
                     {!pdfFiles[d.id] && unmatchedPdfs.length > 0 && (
                       <select
-                        aria-label={`Use a picked file for ${d.file.split('/').pop()}`}
+                        aria-label={`Which file is ${d.file.split('/').pop()}?`}
                         defaultValue=""
                         onChange={(e) => {
                           const f = unmatchedPdfs[Number(e.target.value)];
                           if (f) assignPdf(d.id, f);
                         }}
                       >
-                        <option value="">Use a picked file…</option>
+                        <option value="">Which file is it?</option>
                         {unmatchedPdfs.map((f, i) => (
                           <option key={i} value={i}>
                             {f.name}
@@ -214,91 +266,204 @@ function OpenJob() {
                         ))}
                       </select>
                     )}{' '}
-                    <PickPdfButton docId={d.id} label={pdfFiles[d.id] ? 'Change' : 'Pick the PDF'} />
+                    <PickPdfButton docId={d.id} label={pdfFiles[d.id] ? 'Change' : 'Pick a PDF'} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       )}
-    </section>
+      <section className={`card open-job compact${dragging ? ' dragging' : ''}`} {...dropProps} aria-label="Open another job">
+        <div className="open-job-row">
+          <h2 style={{ margin: 0 }}>Open another job</h2>
+          <button disabled={busy} onClick={pickFolder}>
+            Open job folder
+          </button>
+          <button className="link" disabled={busy} onClick={() => filesInput.current?.click()}>
+            Pick files instead
+          </button>
+          <span className="spacer" />
+          <button className="quiet" disabled={busy} onClick={openDemo}>
+            Try the demo job
+          </button>
+          {testButton}
+          <button className="quiet" onClick={() => closeJob().then(() => setOutcome(null))}>
+            Close this job
+          </button>
+          {hiddenInputs}
+        </div>
+        {messages}
+      </section>
+    </>
   );
 }
 
-function RunPanel() {
-  const { result, liveFlags, pdfFiles } = useJob();
+function JobOverview({ notes }: { notes: string[] }) {
+  const { result, liveFlags, pdfFiles, triage } = useJob();
   if (!result) return null;
   const { job, run } = result;
+  const name = isBlank(job.name) ? job.id : job.name;
+  const open = liveFlags.filter((f) => f.status === 'open');
+  const openHigh = open.filter((f) => f.severity === 'high').length;
+  const needRfi = liveFlags.filter((f) => f.status === 'needs_rfi').length;
+  const reviewed = Object.keys(triage?.changes ?? {}).length;
+  const opened = result.documents.filter((d) => pdfFiles[d.id]).length;
   const bySeverity = SEVERITIES.map((s) => ({ s, n: liveFlags.filter((f) => f.severity === s).length }));
   const byStatus = STATUSES.map((s) => ({ s, n: liveFlags.filter((f) => f.status === s).length }));
-  const opened = result.documents.filter((d) => pdfFiles[d.id]).length;
-  const scores = scoreTable(result.scores);
-  // Blank values are left out, so no row shows an empty value or a stray comma.
   const facts: [string, string][] = [
     ['Client', job.client?.trim() ?? ''],
     ['Drawing set', drawingSetText(job.drawing_set, result.documents)],
     ['Run date', formatDate(run.started_at)],
-    ['Kit version', run.kit_version?.trim() ?? ''],
-    ['Model', run.model?.trim() ?? ''],
-    ['Drawings open', `${opened} of ${result.documents.length}`],
   ];
+  const reviewDone = open.length === 0;
 
   return (
-    <>
-      <div className="home-top">
-        <section className="card run-panel">
-          <div className="job-head">
-            <h1>{isBlank(job.name) ? job.id : job.name}</h1>
-            <Link to="/flags" className="button primary">
-              Review flags
-            </Link>
-          </div>
-          <dl className="facts">
-            {facts.map(([label, value]) => (
-              <Fact key={label} label={label} value={value} />
+    <div className="home-top">
+      <section className="card run-panel">
+        <h1>{name}</h1>
+        <p className="found-line" role="status">
+          {foundDetail(result.flags.length, opened, result.documents.length)}.
+        </p>
+        {notes.length > 0 && (
+          <ul className="notes">
+            {notes.map((n, i) => (
+              <li key={i}>{n}</li>
             ))}
-          </dl>
-          {!isBlank(run.trace_url) && (
-            <p style={{ margin: 'var(--s4) 0 0' }}>
-              <a href={run.trace_url} target="_blank" rel="noreferrer noopener">
-                View trace
-              </a>
-            </p>
-          )}
-        </section>
-        <section className="card">
-          <h2>Flags</h2>
-          <div className="count-grid">
-            <div>
-              <h3 style={{ marginTop: 0 }}>By severity</h3>
-              <ul className="count-list">
-                {bySeverity.map(({ s, n }) => (
-                  <li key={s}>
-                    <SeverityBadge severity={s} />
-                    <strong>{n}</strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 style={{ marginTop: 0 }}>By status</h3>
-              <ul className="count-list">
-                {byStatus.map(({ s, n }) => (
-                  <li key={s}>
-                    <span>{STATUS_LABEL[s]}</span>
-                    <strong>{n}</strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-      </div>
-
+          </ul>
+        )}
+        <p className="facts-line">
+          {facts
+            .filter(([, v]) => !isBlank(v))
+            .map(([label, value]) => (
+              <span key={label}>
+                <span className="muted">{label}:</span> {value}
+              </span>
+            ))}
+        </p>
+        <ol className="steps">
+          <Step n={1} title="Open the job" done>
+            Done
+          </Step>
+          <Step
+            n={2}
+            title="Review the flags"
+            done={reviewDone}
+            action={
+              reviewDone ? (
+                <Link to="/review" className="button">
+                  Look again
+                </Link>
+              ) : (
+                <Link to="/review" className="button primary big">
+                  {reviewed > 0 ? 'Carry on reviewing' : 'Start reviewing'}
+                </Link>
+              )
+            }
+          >
+            {reviewDone
+              ? 'Every flag has been reviewed.'
+              : `${open.length} of ${liveFlags.length} flags still open${openHigh ? `, ${openHigh} of them high severity` : ''}. High severity comes first.`}
+          </Step>
+          <Step
+            n={3}
+            title="Send the RFIs and export the takeoff"
+            action={
+              <span className="step-actions">
+                <Link to="/rfis" className={`button${reviewDone ? ' primary' : ''}`}>
+                  RFIs
+                </Link>
+                <Link to="/takeoff" className="button">
+                  Takeoff
+                </Link>
+              </span>
+            }
+          >
+            {needRfi > 0 ? `${needRfi} flag${needRfi === 1 ? ' needs' : 's need'} an RFI.` : 'Flags you mark Needs RFI go on the RFI log.'}
+          </Step>
+        </ol>
+      </section>
       <section className="card">
-        <h2>Accuracy</h2>
-        {scores.rows.length > 0 ? (
+        <h2>Flags</h2>
+        <div className="count-grid">
+          <div>
+            <h3 style={{ marginTop: 0 }}>By severity</h3>
+            <ul className="count-list">
+              {bySeverity.map(({ s, n }) => (
+                <li key={s}>
+                  <SeverityBadge severity={s} />
+                  <strong>{n}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 style={{ marginTop: 0 }}>By status</h3>
+            <ul className="count-list">
+              {byStatus.map(({ s, n }) => (
+                <li key={s}>
+                  <span>{STATUS_LABEL[s]}</span>
+                  <strong>{n}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <p className="small" style={{ margin: 'var(--s3) 0 0' }}>
+          <Link to="/flags">See every flag</Link>
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function Step({ n, title, done, action, children }: { n: number; title: string; done?: boolean; action?: ReactNode; children: ReactNode }) {
+  return (
+    <li className={`step${done ? ' done' : ''}`}>
+      <span className="step-num" aria-hidden="true">
+        {n}
+      </span>
+      <div className="step-body">
+        <strong>{title}</strong>
+        <span className="muted">{children}</span>
+      </div>
+      {action}
+    </li>
+  );
+}
+
+/** Details for whoever runs the takeoff agents. Closed unless opened. Test scores only when the file has them. */
+function RunDetails() {
+  const { result, resultFileName } = useJob();
+  if (!result) return null;
+  const { run } = result;
+  const scores = scoreTable(result.scores);
+  const facts: [string, string][] = [
+    ['Result file', resultFileName],
+    ['Kit version', run.kit_version?.trim() ?? ''],
+    ['Model', run.model?.trim() ?? ''],
+  ];
+  return (
+    <>
+      <details className="card quiet-details">
+        <summary>Run details (for whoever runs the takeoff agents)</summary>
+        <dl className="facts">
+          {facts.map(([label, value]) => (
+            <Fact key={label} label={label} value={value} />
+          ))}
+        </dl>
+        {!isBlank(run.trace_url) && (
+          <p style={{ margin: 'var(--s3) 0 0' }}>
+            <a href={run.trace_url} target="_blank" rel="noreferrer noopener">
+              View trace
+            </a>
+          </p>
+        )}
+      </details>
+      {scores.rows.length > 0 && (
+        <details className="card quiet-details test-scores">
+          <summary>Test scores (for checking the agents)</summary>
+          <p className="muted small">How this run compared with an answer key. Not needed for reviewing the job.</p>
           <div className="table-scroll">
             <table className="data-table scores">
               <thead>
@@ -345,10 +510,8 @@ function RunPanel() {
               </tbody>
             </table>
           </div>
-        ) : (
-          <p className="muted">Not tested against an answer key. The flags and takeoff are still worth reviewing.</p>
-        )}
-      </section>
+        </details>
+      )}
     </>
   );
 }

@@ -4,7 +4,7 @@ This is for whoever looks after the site next. The user guide for the PM is the 
 
 ## What it is
 
-A static website. No backend, no login, no analytics, no fonts or scripts from other sites. Everything (including the pdf.js worker, fonts and character maps) is bundled into `dist/`. The PM opens a job's `result.json` and drawing PDFs from their own computer, and nothing is uploaded.
+A static website. No backend, no login, no analytics, no fonts or scripts from other sites. Everything (including the pdf.js worker, fonts and character maps) is bundled into `dist/`. The PM opens a job's folder from their own computer, and nothing is uploaded. In Chrome and Edge the app saves the PM's progress back into that folder as `review_progress.json` (File System Access API). Other browsers get a download button instead.
 
 The site is public on GitHub Pages, so **it must never contain job data**: no real result files, no PDFs other than the demo, no job, client or address names. See "Leak check" below.
 
@@ -28,7 +28,7 @@ npm run dev
 
 Then open the address it prints (usually http://localhost:5173).
 
-In dev mode only, the Home page has a **Load test job** button. It reads every `.json` and `.pdf` in `./data` (served by a small dev-server plugin in `vite.config.ts`, never part of the build). `./data` is gitignored. Put a real result file and its PDFs there to test with real data.
+In dev mode only, the Overview page has a **Load test job** button. It reads every `.json` and `.pdf` in `./data` (served by a small dev-server plugin in `vite.config.ts`, never part of the build). `./data` is gitignored. Put a real result file and its PDFs there to test with real data.
 
 Other commands:
 
@@ -50,7 +50,14 @@ Other commands:
 | `src/contract/takeoff_result.schema.json` | The schema the app checks files against |
 | `src/lib/schema.ts` | Schema check and plain-word error messages |
 | `src/lib/bbox.ts` | Box maths: bbox is `[x0, y0, x1, y1]` in PDF points, top-left origin, scaled by rendered width / page width |
-| `src/lib/triage.ts` | Triage changes: saved in localStorage under `oakmont-triage:<job id>:<run id>`, export and import |
+| `src/lib/triage.ts` | The PM's changes: saved in localStorage under `oakmont-triage:<job id>:<run id>`, and as `review_progress.json` (same format as the old export file, so old files still load). Adds the app-only status `needs_rfi` |
+| `src/lib/folder.ts` | Opening a job folder: newest `result*.json`, drawing PDFs by path, name or page count, `review_progress.json`, folder walkers and saving into the folder |
+| `src/lib/filters.ts` | Flag filters, and the review order (high severity first, then by number) |
+| `src/pages/ReviewPage.tsx` | The main flow: one flag at a time, moves on after each decision |
+| `src/components/FlagPanel.tsx` | Flag detail with the Answered, Needs RFI, Done and Skip buttons and their shortcuts. Used on every page |
+| `src/components/HelpDialog.tsx` | "How to use this": shows once on the first visit |
+| `src/components/SaveStatus.tsx` | The one save control in the header |
+| `scripts/ux-walkthrough.mjs` | Does the PM's three jobs on a real job folder like a first-time user, counts clicks, checks each step and takes screenshots |
 | `src/lib/exports.ts` | Rows for the takeoff Excel and the RFI log |
 | `src/lib/runinfo.ts` | Run panel text. Leaves out blank fields. Turns the scores list into one row per scope, whether a file gives one score per scope or one per scope and basis |
 | `src/lib/sheets.ts` | Sheet labels: sheet number plus the title cut to about 40 characters |
@@ -63,11 +70,23 @@ Other commands:
 | `scripts/box_check.py` | Draws flag boxes on rendered pages with PyMuPDF, to check positions by eye |
 | `scripts/leak-check.mjs` | Leak check |
 
-The result file is never changed. Triage changes are kept separately and applied on top when the job loads.
+The result file is never changed. The PM's changes are kept separately and applied on top when the job loads.
+
+Statuses on screen are Open, Answered, Needs RFI, RFI sent and Done. Underneath they are the contract's `open`, `answered_by_pm`, `rfi_sent`, `resolved`, plus `needs_rfi`, which lives only in this app's progress file. Building the RFI log moves the flags on it to `rfi_sent`.
+
+Zoom is kept in times the fit-to-width size (Fit, 2x, 4x, 8x and so on, up to 8 pixels per PDF point). Jumping to a flag picks the level nearest to the box taking up 15% of the view (`BOX_SHARE` in `DrawingViewer.tsx`).
 
 ## Tests
 
 `npm test` covers bbox scaling, schema error messages, triage save, export and import, the Excel and RFI export rows, the run panel text, sheet labels, and a check that no long dash or emoji is in any UI text. Tests use only invented data.
+
+To walk through the PM's three jobs on a real job folder (dev server running):
+
+```
+node scripts/ux-walkthrough.mjs /path/to/job-folder http://localhost:5173/ /tmp/ux/after
+```
+
+It prints the clicks for each job and a list of checks, and saves screenshots of every page at 1440x900 and 1280x800.
 
 To check box positions on a real job by eye:
 
@@ -127,7 +146,7 @@ The look is set in one file, `src/styles.css`. Keep to its variables.
 - Font: the system font stack only. Sizes: 12 px (badges, footer), 13 px (table detail), 14 px (body), 16 px (panel titles), 20 px (page titles). Nothing under 12 px.
 - Spacing: 4, 8, 12, 16, 24 and 32 px only (`--s1` to `--s6`).
 - Colour: greys, white and one accent blue. Severity colours appear in the severity badges and on the flag boxes on the drawing (`--marker-high`, `--marker-medium`, `--marker-low`). The selected box gets a yellow fill and a dark ring.
-- Below 1100 px wide, the flag panel slides over the page instead of squeezing it (`src/lib/useWide.ts`). Esc or the close button shuts it.
+- Below 1100 px wide (1500 px on the Status board, which has five columns), the flag panel slides over the page instead of squeezing it (`src/lib/useWide.ts`). Esc or the close button shuts it.
 - Every table row on a page has the same height. Long text is cut with "…" and shown in full on hover.
 - One primary (blue) button per page. Rare or destructive actions use the quiet style.
 - Icons: only flag, close and zoom, as inline SVGs in `src/components/Icons.tsx`. No icon library.

@@ -24,12 +24,13 @@ function findChrome() {
 
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const PAGES = [
-  ['home', '#/'],
+  ['overview', '#/'],
+  ['review', '#/review'],
   ['flags', '#/flags'],
-  ['drawing', '#/drawing'],
-  ['triage', '#/triage'],
+  ['drawings', '#/drawings'],
+  ['board', '#/board'],
   ['takeoff', '#/takeoff'],
-  ['rfi', '#/rfi'],
+  ['rfis', '#/rfis'],
 ];
 const FLAG = process.env.FLAG_NUMBER ?? '46';
 
@@ -39,20 +40,23 @@ for (const [w, h] of [
   [1440, 900],
   [1280, 800],
 ]) {
-  const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
+  const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+  // The short guide opens by itself on a first visit. Skip it here.
+  await ctx.addInitScript(() => localStorage.setItem('oakmont-help-seen', '1'));
+  const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(base);
   await page.getByRole('button', { name: /load test job/i }).click();
-  await page.locator('.run-panel h1').waitFor({ timeout: 60000 });
+  await page.locator('.found-line').waitFor({ timeout: 60000 });
   await page.goto(`${base}#/flags`);
   await page.locator('table.flag-table tbody tr').first().waitFor();
   await page.locator('table.flag-table tbody tr', { has: page.locator('td.num', { hasText: new RegExp(`^${FLAG}$`) }) }).click();
   await page.waitForTimeout(2500);
   for (const [name, hash] of PAGES) {
     await page.goto(`${base}${hash}`);
-    await page.waitForTimeout(name === 'drawing' || name === 'flags' ? 4500 : 800);
+    await page.waitForTimeout(['review', 'drawings', 'flags'].includes(name) ? 4500 : 800);
     await page.screenshot({ path: join(out, `${name}_${w}x${h}.png`), fullPage: true });
     if (w === 1440) {
       await page.addScriptTag({ path: axePath });

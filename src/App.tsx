@@ -1,13 +1,17 @@
-import { HashRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { HashRouter, Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { JobProvider, useJob } from './store';
 import { Footer } from './components/Footer';
+import { HelpDialog, helpSeen } from './components/HelpDialog';
+import { SaveStatus } from './components/SaveStatus';
+import { canSaveToFolder } from './lib/folder';
 import { HomePage } from './pages/HomePage';
+import { ReviewPage } from './pages/ReviewPage';
 import { FlagsPage } from './pages/FlagsPage';
 import { DrawingPage } from './pages/DrawingPage';
 import { TriagePage } from './pages/TriagePage';
 import { TakeoffPage } from './pages/TakeoffPage';
 import { RfiPage } from './pages/RfiPage';
-import type { ReactNode } from 'react';
 
 function NeedsJob({ children }: { children: ReactNode }) {
   const { result, loading } = useJob();
@@ -16,46 +20,97 @@ function NeedsJob({ children }: { children: ReactNode }) {
     return (
       <div className="page-pad">
         <p>
-          No job is open. <Link to="/">Open a job</Link> first.
+          No job is open. <Link to="/">Open a job folder</Link> first.
         </p>
       </div>
     );
   return <>{children}</>;
 }
 
-function Header() {
-  const { result, unexported, exportChanges } = useJob();
-  // The triage board has its own Export changes button and reminder, so the banner is not shown there.
-  const onTriage = useLocation().pathname === '/triage';
+function Header({ onHelp }: { onHelp: () => void }) {
+  const { result } = useJob();
   return (
-    <>
-      <header className="header">
-        <Link to="/" className="brand">
-          Takeoff review
-        </Link>
-        {result && <span className="job-name">{result.job.name}</span>}
-        <nav>
-          <NavLink to="/" end>
-            Home
-          </NavLink>
-          {result && (
-            <>
-              <NavLink to="/flags">Flags</NavLink>
-              <NavLink to="/drawing">Drawing</NavLink>
-              <NavLink to="/triage">Triage board</NavLink>
-              <NavLink to="/takeoff">Takeoff</NavLink>
-              <NavLink to="/rfi">RFI log</NavLink>
-            </>
-          )}
-        </nav>
-      </header>
-      {unexported && !onTriage && (
-        <div className="reminder" role="status">
-          You have triage changes that are only saved in this browser. Browser storage can be cleared, so export them now and then.{' '}
-          <button onClick={exportChanges}>Export changes</button>
-        </div>
+    <header className="header">
+      <Link to="/" className="brand">
+        Takeoff review
+      </Link>
+      {result && (
+        <span className="job-name" title={result.job.name}>
+          {result.job.name}
+        </span>
       )}
-    </>
+      <nav>
+        <NavLink to="/" end>
+          Overview
+        </NavLink>
+        {result && (
+          <>
+            <NavLink to="/review">Review</NavLink>
+            <NavLink to="/flags">Flags</NavLink>
+            <NavLink to="/drawings">Drawings</NavLink>
+            <NavLink to="/board">Status board</NavLink>
+            <NavLink to="/takeoff">Takeoff</NavLink>
+            <NavLink to="/rfis">RFIs</NavLink>
+          </>
+        )}
+      </nav>
+      <span className="header-end">
+        {result && <SaveStatus />}
+        <button className="link help-link" onClick={onHelp}>
+          How to use this
+        </button>
+      </span>
+    </header>
+  );
+}
+
+function Shell() {
+  const [help, setHelp] = useState(false);
+  // Show the short guide once, on the first visit.
+  useEffect(() => {
+    if (!helpSeen()) setHelp(true);
+  }, []);
+  return (
+    <div className="app">
+      <Header onHelp={() => setHelp(true)} />
+      <SaveReminder />
+      <main className="main">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/review" element={<NeedsJob><ReviewPage /></NeedsJob>} />
+          <Route path="/flags" element={<NeedsJob><FlagsPage /></NeedsJob>} />
+          <Route path="/drawings" element={<NeedsJob><DrawingPage /></NeedsJob>} />
+          <Route path="/board" element={<NeedsJob><TriagePage /></NeedsJob>} />
+          <Route path="/takeoff" element={<NeedsJob><TakeoffPage /></NeedsJob>} />
+          <Route path="/rfis" element={<NeedsJob><RfiPage /></NeedsJob>} />
+          {/* Old addresses still work. */}
+          <Route path="/drawing" element={<Navigate to="/drawings" replace />} />
+          <Route path="/triage" element={<Navigate to="/board" replace />} />
+          <Route path="/rfi" element={<Navigate to="/rfis" replace />} />
+          <Route path="*" element={<div className="page-pad">This page does not exist. <Link to="/">Go to the overview</Link>.</div>} />
+        </Routes>
+      </main>
+      <Footer />
+      {help && <HelpDialog onClose={() => setHelp(false)} />}
+    </div>
+  );
+}
+
+/** In browsers that cannot save into the job folder, a reminder to download the progress file. */
+function SaveReminder() {
+  const { result, unexported, save } = useJob();
+  if (!result || !unexported || save.mode !== 'download') return null;
+  return (
+    <div className="reminder" role="status">
+      <span>
+      {save.error ??
+        (canSaveToFolder()
+          ? 'This job was not opened from its folder, so your work is only kept in this browser.'
+          : 'This browser cannot save into the job folder, so your work is only kept in this browser.')}{' '}
+      Click{' '}
+      <strong>Download progress file</strong> at the top right and put the file in the job folder. It loads by itself next time.
+      </span>
+    </div>
   );
 }
 
@@ -63,21 +118,7 @@ export function App() {
   return (
     <HashRouter>
       <JobProvider>
-        <div className="app">
-          <Header />
-          <main className="main">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/flags" element={<NeedsJob><FlagsPage /></NeedsJob>} />
-              <Route path="/drawing" element={<NeedsJob><DrawingPage /></NeedsJob>} />
-              <Route path="/triage" element={<NeedsJob><TriagePage /></NeedsJob>} />
-              <Route path="/takeoff" element={<NeedsJob><TakeoffPage /></NeedsJob>} />
-              <Route path="/rfi" element={<NeedsJob><RfiPage /></NeedsJob>} />
-              <Route path="*" element={<div className="page-pad">This page does not exist. <Link to="/">Go home</Link>.</div>} />
-            </Routes>
-          </main>
-          <Footer />
-        </div>
+        <Shell />
       </JobProvider>
     </HashRouter>
   );

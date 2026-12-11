@@ -1,4 +1,5 @@
-import type { Flag, TakeoffLine, TakeoffResult } from '../types';
+import type { TakeoffLine, TakeoffResult } from '../types';
+import type { LiveFlag } from './triage';
 import { LINE_STATUS_LABEL, SCOPES, STATUS_LABEL, scopeLabel } from './labels';
 
 export type Cell = string | number;
@@ -64,7 +65,7 @@ export function carriedTotals(lines: TakeoffLine[]): Record<string, number> {
 
 export const RFI_HEADER = ['RFI number', 'Flag number', 'Sheet number', 'Openings', 'Question', 'Status'];
 
-export function sheetNumbersOf(flag: Flag): string {
+export function sheetNumbersOf(flag: LiveFlag): string {
   const seen: string[] = [];
   for (const loc of flag.locations ?? []) {
     const s = loc.sheet_number ?? `page ${loc.page}`;
@@ -73,18 +74,25 @@ export function sheetNumbersOf(flag: Flag): string {
   return seen.join(', ');
 }
 
-/** Flags that can go on an RFI log: they have a suggested RFI and are not resolved. */
-export function rfiCandidates(flags: Flag[]): Flag[] {
-  return flags.filter((f) => (f.suggested_rfi ?? '').trim() !== '' && f.status !== 'resolved');
+/** Flags that can go on an RFI log: marked "Needs RFI", or with a suggested RFI, and not done. */
+export function rfiCandidates<T extends LiveFlag>(flags: T[]): T[] {
+  return flags.filter((f) => f.status !== 'resolved' && (f.status === 'needs_rfi' || (f.suggested_rfi ?? '').trim() !== ''));
 }
 
 /** Rows for the RFI log. The RFI number is left blank for the PM to fill in. */
-export function rfiRows(flags: Flag[]): Cell[][] {
+export function rfiRows(flags: LiveFlag[]): Cell[][] {
   const rows: Cell[][] = [RFI_HEADER];
   for (const f of [...flags].sort((a, b) => a.number - b.number)) {
-    rows.push(['', f.number, sheetNumbersOf(f), (f.openings ?? []).join(', '), f.suggested_rfi ?? '', STATUS_LABEL[f.status]]);
+    rows.push(['', f.number, sheetNumbersOf(f), (f.openings ?? []).join(', '), rfiQuestion(f), STATUS_LABEL[f.status]]);
   }
   return rows;
+}
+
+/** The question for the RFI log: the suggested RFI, or the flag's title and detail when there is none. */
+export function rfiQuestion(f: LiveFlag): string {
+  const q = (f.suggested_rfi ?? '').trim();
+  if (q) return q;
+  return [f.title, f.detail].filter((x) => (x ?? '').trim()).join('. ');
 }
 
 export function safeFileName(s: string): string {

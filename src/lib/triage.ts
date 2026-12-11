@@ -1,9 +1,15 @@
 import type { Flag, FlagStatus } from '../types';
 import { STATUSES } from './labels';
 
+/** A flag's status in the review. Adds "needs_rfi" (marked for the RFI log) to the result file's statuses. */
+export type ReviewStatus = FlagStatus | 'needs_rfi';
+
+/** A flag with Mike's changes applied. */
+export type LiveFlag = Omit<Flag, 'status'> & { status: ReviewStatus };
+
 /** Saved in browser storage. The result file itself is never changed. */
 export interface TriageChange {
-  status: FlagStatus;
+  status: ReviewStatus;
   pm_answer?: string;
   changed_at: string;
 }
@@ -53,12 +59,12 @@ export function saveTriage(storage: KeyValueStorage, state: TriageState): void {
 }
 
 /** Returns the flags with saved changes applied. The input flags are not changed. */
-export function applyTriage(flags: Flag[], state: TriageState | null): Flag[] {
+export function applyTriage(flags: Flag[], state: TriageState | null): LiveFlag[] {
   if (!state) return flags;
   return flags.map((f) => {
     const c = state.changes[f.id];
     if (!c) return f;
-    const next: Flag = { ...f, status: c.status };
+    const next: LiveFlag = { ...f, status: c.status };
     if (c.pm_answer !== undefined) next.pm_answer = c.pm_answer;
     return next;
   });
@@ -67,7 +73,7 @@ export function applyTriage(flags: Flag[], state: TriageState | null): Flag[] {
 export function moveFlag(
   state: TriageState,
   flagId: string,
-  status: FlagStatus,
+  status: ReviewStatus,
   pmAnswer?: string,
   now: Date = new Date(),
 ): TriageState {
@@ -80,6 +86,14 @@ export function moveFlag(
     changes: { ...state.changes, [flagId]: change },
     last_changed_at: change.changed_at,
   };
+}
+
+/** Puts a flag's change back the way it was (for Undo). No change means back to the result file's status. */
+export function restoreChange(state: TriageState, flagId: string, previous: TriageChange | undefined, now: Date = new Date()): TriageState {
+  const changes = { ...state.changes };
+  if (previous) changes[flagId] = previous;
+  else delete changes[flagId];
+  return { ...state, changes, last_changed_at: now.toISOString() };
 }
 
 export function hasUnexported(state: TriageState | null): boolean {

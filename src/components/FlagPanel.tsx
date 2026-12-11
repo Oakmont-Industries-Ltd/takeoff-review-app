@@ -1,34 +1,100 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useJob } from '../store';
-import { CATEGORY_LABEL, scopeLabel } from '../lib/labels';
+import { CATEGORY_LABEL, STATUS_LABEL, scopeLabel } from '../lib/labels';
 import { NoPositionTag, SeverityBadge, StatusBadge } from './Badges';
 import { hasPosition } from '../lib/filters';
 import { findSheet, sheetLabel } from '../lib/sheets';
 import { CloseIcon } from './Icons';
+import { AnswerDialog } from './AnswerDialog';
+import type { LiveFlag, ReviewStatus, TriageChange } from '../lib/triage';
 
-/** Detail for the selected flag. Shows on the flags, drawing, triage and takeoff pages. */
-export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
-  const { selection, flagById, selectFlag, result } = useJob();
+/** Extra controls when the panel is used on the Review page. */
+export interface ReviewControls {
+  left: number;
+  total: number;
+  canBack: boolean;
+  onBack: () => void;
+  onNext: () => void;
+  onSkip: () => void;
+  /** Called after Answered, Needs RFI or Done, to move on to the next flag. */
+  onDecided: () => void;
+  onClose: () => void;
+  /** Brings a flag back on screen after Undo. */
+  onShow: (flagId: string) => void;
+}
+
+/** True when a key press should not be taken as a shortcut: Mike is typing, or a dialog is open. */
+export function shortcutBlocked(e: KeyboardEvent): boolean {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return true;
+  const t = e.target as HTMLElement | null;
+  if (t && (t.closest('input, select, textarea, [contenteditable="true"]') || t.isContentEditable)) return true;
+  return !!document.querySelector('.modal-back, .box-picker');
+}
+
+interface LastAction {
+  flagId: string;
+  number: number;
+  label: string;
+  previous: TriageChange | undefined;
+}
+
+/** Detail for the selected flag, with buttons to decide what to do with it. Shows on every page that lists flags. */
+export function FlagPanel({ showDrawingLink, review }: { showDrawingLink: boolean; review?: ReviewControls }) {
+  const { selection, flagById, selectFlag, result, moveFlag, restoreFlag, triage } = useJob();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
+  const [asking, setAsking] = useState<LiveFlag | null>(null);
+  const [last, setLast] = useState<LastAction | null>(null);
   const flag = selection.flagId ? flagById.get(selection.flagId) : undefined;
 
-  // Esc closes the panel, unless a dialog or the list of overlapping boxes is open.
+  const decide = useCallback(
+    (f: LiveFlag, status: ReviewStatus, answer?: string) => {
+      setLast({ flagId: f.id, number: f.number, label: STATUS_LABEL[status], previous: triage?.changes[f.id] });
+      moveFlag(f.id, status, answer);
+      review?.onDecided();
+    },
+    [moveFlag, review, triage],
+  );
+
+  const undo = () => {
+    if (!last) return;
+    restoreFlag(last.flagId, last.previous);
+    if (review) review.onShow(last.flagId);
+    else selectFlag(last.flagId, { focus: false });
+    setLast(null);
+  };
+
+  // Shortcuts: A answered, R needs RFI, D done, and on the Review page S skip, J next, K back. Esc closes.
   useEffect(() => {
     if (!flag) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (document.querySelector('.modal-back, .box-picker')) return;
-      const t = e.target as HTMLElement | null;
-      if (t && t.closest('input, select, textarea')) return;
-      selectFlag(null);
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented || document.querySelector('.modal-back, .box-picker')) return;
+        const t = e.target as HTMLElement | null;
+        if (t && t.closest('input, select, textarea')) return;
+        if (review) review.onClose();
+        else selectFlag(null);
+        return;
+      }
+      if (shortcutBlocked(e)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'a') setAsking(flag);
+      else if (k === 'r') decide(flag, 'needs_rfi');
+      else if (k === 'd') decide(flag, 'resolved');
+      else if (review && k === 's') review.onSkip();
+      else if (review && k === 'j') review.onNext();
+      else if (review && k === 'k') review.canBack && review.onBack();
+      else return;
+      e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [flag, selectFlag]);
+  }, [flag, selectFlag, decide, review]);
 
-  if (!flag || !result) return null;
+  if (!flag || !result) {
+    return null;
+  }
   const locs = flag.locations ?? [];
   const idx = Math.min(selection.locIndex, Math.max(locs.length - 1, 0));
   const docTitle = (id: string) => {
@@ -53,50 +119,114 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
 
   const goTo = (i: number) => {
     selectFlag(flag.id, { locIndex: i });
-    if (showDrawingLink) navigate('/drawing');
+    if (showDrawingLink) navigate('/drawings');
   };
 
+  const done = review ? review.total - review.left : 0;
+
   return (
-    <aside className="panel" aria-label={`Flag ${flag.number}`}>
+    <aside className={`panel${review ? ' review-panel' : ''}`} aria-label={`Flag ${flag.number}`}>
+      {review && (
+        <div className="review-progress">
+          <div className="review-progress-row">
+            <strong role="status">
+              {review.left} of {review.total} left
+            </strong>
+            <span className="spacer" />
+            <button onClick={review.onBack} disabled={!review.canBack} title="Back to the flag before (K)">
+              Back
+            </button>
+            <button onClick={review.onNext} title="Next flag, without deciding (J)">
+              Next
+            </button>
+          </div>
+          <div className="progress-bar" aria-hidden="true">
+            <span style={{ width: `${review.total ? (done / review.total) * 100 : 0}%` }} />
+          </div>
+        </div>
+      )}
       <div className="panel-head">
-        <h2 className="panel-title">{flag.title}</h2>
-        <button className="quiet icon-btn close" onClick={() => selectFlag(null)} title="Close (Esc)" aria-label="Close the flag panel">
-          <CloseIcon />
-        </button>
+        <h2 className="panel-title">
+          <span className="panel-num">Flag {flag.number}</span> {flag.title}
+        </h2>
+        {!review && (
+          <button className="quiet icon-btn close" onClick={() => selectFlag(null)} title="Close (Esc)" aria-label="Close the flag panel">
+            <CloseIcon />
+          </button>
+        )}
+      </div>
+      <div className="panel-badges">
+        <SeverityBadge severity={flag.severity} />
+        <StatusBadge status={flag.status} />
       </div>
       <dl className="panel-facts">
-        <dt>Flag</dt>
-        <dd className="tnum">{flag.number}</dd>
-        <dt>Severity</dt>
-        <dd>
-          <SeverityBadge severity={flag.severity} />
-        </dd>
-        <dt>Status</dt>
-        <dd>
-          <StatusBadge status={flag.status} />
-        </dd>
-        <dt>Category</dt>
-        <dd>{CATEGORY_LABEL[flag.category]}</dd>
         <dt>Scope</dt>
         <dd>{scopeLabel(flag.scope)}</dd>
+        <dt>Category</dt>
+        <dd>{CATEGORY_LABEL[flag.category]}</dd>
       </dl>
 
-      {locs.length > 0 && (
-        <div className="panel-nav">
-          <button disabled={idx <= 0} onClick={() => goTo(idx - 1)}>
-            Back
+      <section className="decide" aria-label="Decide what to do with this flag">
+        <h3>What do you want to do?</h3>
+        <div className="decide-grid">
+          <button className="decide-btn" aria-pressed={flag.status === 'answered_by_pm'} onClick={() => setAsking(flag)}>
+            <span>Answered</span>
+            <kbd>A</kbd>
           </button>
-          <span className="of">
-            {idx + 1} of {locs.length}
-          </span>
-          <button disabled={idx >= locs.length - 1} onClick={() => goTo(idx + 1)}>
-            Next
+          <button className="decide-btn" aria-pressed={flag.status === 'needs_rfi'} onClick={() => decide(flag, 'needs_rfi')}>
+            <span>Needs RFI</span>
+            <kbd>R</kbd>
           </button>
-          {showDrawingLink && (
-            <button className="primary" onClick={() => goTo(idx)}>
-              Show on drawing
+          <button className="decide-btn" aria-pressed={flag.status === 'resolved'} onClick={() => decide(flag, 'resolved')}>
+            <span>Done</span>
+            <kbd>D</kbd>
+          </button>
+          {review ? (
+            <button className="decide-btn" onClick={review.onSkip}>
+              <span>Skip</span>
+              <kbd>S</kbd>
+            </button>
+          ) : (
+            <button className="decide-btn" disabled={flag.status === 'open'} onClick={() => decide(flag, 'open')}>
+              <span>Back to Open</span>
             </button>
           )}
+        </div>
+        {last && (
+          <p className="undo-line" role="status">
+            Flag {last.number} marked {last.label}.{' '}
+            <button className="link" onClick={undo}>
+              Undo
+            </button>
+          </p>
+        )}
+      </section>
+
+      {flag.pm_answer && (
+        <section>
+          <h3>Your answer</h3>
+          <p className="prewrap">{flag.pm_answer}</p>
+        </section>
+      )}
+
+      {locs.length > 1 && (
+        <div className="panel-nav">
+          <button disabled={idx <= 0} onClick={() => goTo(idx - 1)}>
+            Previous box
+          </button>
+          <span className="of">
+            Box {idx + 1} of {locs.length}
+          </span>
+          <button disabled={idx >= locs.length - 1} onClick={() => goTo(idx + 1)}>
+            Next box
+          </button>
+        </div>
+      )}
+      {locs.length > 0 && showDrawingLink && (
+        <div className="panel-nav">
+          <button className="primary" onClick={() => goTo(idx)}>
+            Show on drawing
+          </button>
         </div>
       )}
       {!hasPosition(flag) && (
@@ -109,13 +239,6 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
         <section>
           <h3>Detail</h3>
           <p className="prewrap">{flag.detail}</p>
-        </section>
-      )}
-
-      {flag.pm_answer && (
-        <section>
-          <h3>PM answer</h3>
-          <p className="prewrap">{flag.pm_answer}</p>
         </section>
       )}
 
@@ -136,7 +259,7 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
 
       {locs.length > 0 && (
         <section>
-          <h3>Locations ({locs.length})</h3>
+          <h3>Where on the drawings ({locs.length})</h3>
           <ol className="locations">
             {locs.map((l, i) => (
               <li key={i} className={i === idx ? 'current' : ''}>
@@ -156,6 +279,18 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
             ))}
           </ol>
         </section>
+      )}
+
+      {asking && (
+        <AnswerDialog
+          flag={asking}
+          onCancel={() => setAsking(null)}
+          onSave={(answer) => {
+            const f = asking;
+            setAsking(null);
+            decide(f, 'answered_by_pm', answer);
+          }}
+        />
       )}
     </aside>
   );

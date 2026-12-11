@@ -10,8 +10,23 @@ import { PickPdfButton } from './PickPdfButton';
 
 // The low detail copy of the whole page stays under this many pixels.
 const BASE_MAX_PIXELS = 4_000_000;
-const MAX_ZOOM = 6;
-const ZOOM_STEP = 1.25;
+/** Most pixels per PDF point. Past this the drawing only gets blurrier. */
+const MAX_ZOOM = 8;
+/** Zoom levels, in times the fit-to-width size. Shown as Fit, 2x, 4x and so on. */
+const LEVELS = [1, 2, 4, 8, 16, 32];
+/** When jumping to a flag, the box takes up about this share of the view, so the room around it shows. */
+const BOX_SHARE = 0.15;
+
+export function zoomLabel(level: number): string {
+  return level <= 1 ? 'Fit' : `${level}x`;
+}
+
+/** The zoom level nearest to a wanted zoom, from the levels that fit under the maximum. */
+function nearestLevel(times: number, levels: number[]): number {
+  let best = levels[0];
+  for (const l of levels) if (Math.abs(Math.log2(l / times)) < Math.abs(Math.log2(best / times))) best = l;
+  return best;
+}
 
 interface PageBox {
   flagId: string;
@@ -65,7 +80,7 @@ export function DrawingViewer() {
     let alive = true;
     getPdf(docId)
       ?.then((d) => alive && setPdf(d))
-      .catch(() => alive && setPdfError('This PDF could not be opened. It may be damaged or the wrong file. Pick it again on the Home page.'));
+      .catch(() => alive && setPdfError('This PDF could not be opened. It may be damaged or the wrong file. Pick it again on the Overview page.'));
     return () => {
       alive = false;
     };
@@ -87,7 +102,7 @@ export function DrawingViewer() {
         setPageSize({ w: vp.width, h: vp.height });
         setPage(p);
       })
-      .catch(() => alive && setPdfError(`Page ${n} could not be read from this PDF. Try another page, or pick the PDF again on the Home page.`));
+      .catch(() => alive && setPdfError(`Page ${n} could not be read from this PDF. Try another page, or pick the PDF again on the Overview page.`));
     return () => {
       alive = false;
       loaded?.cleanup();
@@ -95,7 +110,10 @@ export function DrawingViewer() {
   }, [pdf, view.page]);
 
   const fitZoom = pageSize ? Math.max((viewerSize.w - 24) / pageSize.w, 0.01) : 1;
-  const zoom = view.zoom ?? fitZoom;
+  // view.zoom is in times the fit-to-width size. null means fit.
+  const levels = LEVELS.filter((l) => l === 1 || fitZoom * l <= MAX_ZOOM);
+  const level = view.zoom ?? 1;
+  const zoom = fitZoom * level;
   const cssW = pageSize ? pageSize.w * zoom : 0;
   const cssH = pageSize ? pageSize.h * zoom : 0;
 
@@ -109,7 +127,9 @@ export function DrawingViewer() {
       setZoom(null);
       return;
     }
-    const z = zoomForBox(focus.bbox, viewerSize.w, viewerSize.h, fitZoom, Math.min(MAX_ZOOM, 4));
+    const wanted = zoomForBox(focus.bbox, viewerSize.w, viewerSize.h, fitZoom, MAX_ZOOM, BOX_SHARE);
+    const lvl = nearestLevel(wanted / fitZoom, levels);
+    const z = fitZoom * lvl;
     const cx = (focus.bbox[0] + focus.bbox[2]) / 2;
     const cy = (focus.bbox[1] + focus.bbox[3]) / 2;
     // sx and sy of -1 mean the middle of the viewer, measured when scrolling.
@@ -117,7 +137,7 @@ export function DrawingViewer() {
     setFlashKey(focus.key);
     // If the page is already drawn at this zoom, scroll now. Otherwise scroll after the zoom change.
     if (renderedZoom.current !== null && Math.abs(renderedZoom.current - z) < 1e-9) applyAnchor(z);
-    else setZoom(z);
+    else setZoom(lvl === 1 ? null : lvl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, pageSize, page, docId]);
 
@@ -136,17 +156,21 @@ export function DrawingViewer() {
     if (anchor.current) applyAnchor(zoom);
   }, [zoom, pageSize, applyAnchor]);
 
+  /** next is a zoom level (times fit), or null for fit. */
   const changeZoom = (next: number | null) => {
+    const lvl = next === null ? 1 : Math.max(1, Math.min(levels[levels.length - 1], next));
     const el = scrollRef.current;
     if (el && pageSize) {
       const sx = el.clientWidth / 2;
       const sy = el.clientHeight / 2;
-      const target = next === null ? fitZoom : Math.max(fitZoom * 0.25, Math.min(MAX_ZOOM, next));
-      anchor.current = { x: (el.scrollLeft + sx - PAD) / zoom, y: (el.scrollTop + sy - PAD) / zoom, sx, sy, z: target };
-      setZoom(next === null ? null : target);
-      return;
+      anchor.current = { x: (el.scrollLeft + sx - PAD) / zoom, y: (el.scrollTop + sy - PAD) / zoom, sx, sy, z: fitZoom * lvl };
     }
-    setZoom(next);
+    setZoom(lvl === 1 ? null : lvl);
+  };
+  const shownLevel = nearestLevel(level, levels);
+  const stepZoom = (dir: 1 | -1) => {
+    const i = levels.indexOf(shownLevel);
+    changeZoom(levels[Math.max(0, Math.min(levels.length - 1, i + dir))]);
   };
 
   // Draw a low detail copy of the whole page.
@@ -341,29 +365,48 @@ export function DrawingViewer() {
           ))}
         </select>
         <span className="page-nav">
-          <button disabled={!docId || view.page <= 1} onClick={() => docId && showPage(docId, view.page - 1)} title="Previous page">
-            Back
+          <button
+            className="icon-btn"
+            disabled={!docId || view.page <= 1}
+            onClick={() => docId && showPage(docId, view.page - 1)}
+            title="Previous page"
+            aria-label="Previous page"
+          >
+            &lsaquo;
           </button>
           <span>
             Page {view.page} of {pageCount}
           </span>
           <button
+            className="icon-btn"
             disabled={!docId || view.page >= pageCount}
             onClick={() => docId && showPage(docId, view.page + 1)}
             title="Next page"
+            aria-label="Next page"
           >
-            Next
+            &rsaquo;
           </button>
         </span>
         <span className="zoom">
-          <button className="icon-btn" onClick={() => changeZoom(zoom / ZOOM_STEP)} title="Zoom out" aria-label="Zoom out">
+          <button className="icon-btn" onClick={() => stepZoom(-1)} disabled={shownLevel <= 1} title="Zoom out" aria-label="Zoom out">
             <ZoomOutIcon />
           </button>
-          <span className="zoom-pct">{Math.round((zoom / fitZoom) * 100)}%</span>
-          <button className="icon-btn" onClick={() => changeZoom(zoom * ZOOM_STEP)} title="Zoom in" aria-label="Zoom in">
+          <select aria-label="Zoom" className="zoom-select" value={String(shownLevel)} onChange={(e) => changeZoom(Number(e.target.value))}>
+            {levels.map((l) => (
+              <option key={l} value={l}>
+                {zoomLabel(l)}
+              </option>
+            ))}
+          </select>
+          <button
+            className="icon-btn"
+            onClick={() => stepZoom(1)}
+            disabled={shownLevel >= levels[levels.length - 1]}
+            title="Zoom in"
+            aria-label="Zoom in"
+          >
             <ZoomInIcon />
           </button>
-          <button onClick={() => changeZoom(null)}>Fit to width</button>
         </span>
       </div>
       {!docId && (
@@ -375,7 +418,7 @@ export function DrawingViewer() {
       {docId && !file && (
         <div className="viewer-empty">
           <p>
-            The drawing <strong>{docRef?.file.split('/').pop()}</strong> is not open yet. Pick it from this computer to see the flag boxes.
+            The drawing <strong>{docRef?.file.split('/').pop()}</strong> was not in the job folder. Pick it from this computer to see the flag boxes.
           </p>
           <PickPdfButton docId={docId} primary />
         </div>

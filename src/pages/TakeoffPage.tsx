@@ -124,7 +124,7 @@ export function TakeoffPage() {
                             title="Open this page of the drawing"
                             onClick={() => {
                               showPage(l.source!.document_id, l.source!.page);
-                              navigate('/drawing');
+                              navigate('/drawings');
                             }}
                           >
                             {l.source.sheet_number ?? `Page ${l.source.page}`}

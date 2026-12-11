@@ -7,26 +7,28 @@ import { STATUSES, STATUS_LABEL, scopeLabel } from '../lib/labels';
 import { FlagFilters } from '../components/FlagFilters';
 import { SeverityBadge } from '../components/Badges';
 import { FlagPanel } from '../components/FlagPanel';
-import type { Flag, FlagStatus } from '../types';
+import { AnswerDialog } from '../components/AnswerDialog';
+import type { LiveFlag, ReviewStatus } from '../lib/triage';
 
 export function TriagePage() {
-  const { liveFlags, filter, moveFlag, selectFlag, selection, exportChanges, importChanges, triage, unexported } = useJob();
-  const wide = useWide();
+  const { liveFlags, filter, moveFlag, selectFlag, selection, importChanges, triage } = useJob();
+  // Five columns need room: below this width the flag panel slides over the board.
+  const wide = useWide(1500);
   const navigate = useNavigate();
   const shown = useMemo(() => filterFlags(liveFlags, filter).sort((a, b) => a.number - b.number), [liveFlags, filter]);
-  const [dragOver, setDragOver] = useState<FlagStatus | null>(null);
-  const [asking, setAsking] = useState<Flag | null>(null);
+  const [dragOver, setDragOver] = useState<ReviewStatus | null>(null);
+  const [asking, setAsking] = useState<LiveFlag | null>(null);
   const [message, setMessage] = useState('');
   const importInput = useRef<HTMLInputElement>(null);
   const changeCount = Object.keys(triage?.changes ?? {}).length;
 
-  const requestMove = (flag: Flag, status: FlagStatus) => {
+  const requestMove = (flag: LiveFlag, status: ReviewStatus) => {
     if (flag.status === status) return;
     if (status === 'answered_by_pm') setAsking(flag);
     else moveFlag(flag.id, status);
   };
 
-  const onDrop = (status: FlagStatus, e: React.DragEvent) => {
+  const onDrop = (status: ReviewStatus, e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(null);
     const id = e.dataTransfer.getData('text/plain');
@@ -38,24 +40,16 @@ export function TriagePage() {
     <div className={`triage-layout${selection.flagId && wide ? ' has-panel' : ''}`}>
       <div className="triage-main">
         <div className="toolbar triage-toolbar">
-          <h1>Triage board</h1>
-          {unexported ? (
-            <span className="unexported" role="status" title="Browser storage can be cleared, so export now and then.">
-              {changeCount} flag{changeCount === 1 ? '' : 's'} changed, not exported yet.
-            </span>
-          ) : (
-            <span className="muted">
-              {changeCount === 0
-                ? 'No changes yet. Drag a card to another column to change its status.'
-                : `${changeCount} flag${changeCount === 1 ? '' : 's'} changed on this computer and exported. The result file is never changed.`}
-            </span>
-          )}
+          <h1>Status board</h1>
+          <span className="muted">
+            {changeCount === 0
+              ? 'Drag a card to another column to change its status.'
+              : `${changeCount} flag${changeCount === 1 ? '' : 's'} reviewed. Drag a card to change its status.`}
+          </span>
           {message && <span className="notice-inline">{message}</span>}
-          <button className="quiet" onClick={() => importInput.current?.click()}>
-            Import changes
-          </button>
-          <button className="primary" onClick={exportChanges} disabled={changeCount === 0}>
-            Export changes
+          <span className="spacer" />
+          <button className="quiet" onClick={() => importInput.current?.click()} title="Load a review_progress.json file, for example from another computer">
+            Load a progress file
           </button>
           <input
             ref={importInput}
@@ -120,7 +114,7 @@ export function TriagePage() {
                           <button
                             onClick={() => {
                               selectFlag(f.id);
-                              navigate('/drawing');
+                              navigate('/drawings');
                             }}
                           >
                             Show on drawing
@@ -129,7 +123,7 @@ export function TriagePage() {
                         <select
                           aria-label={`Move flag ${f.number} to`}
                           value=""
-                          onChange={(e) => e.target.value && requestMove(f, e.target.value as FlagStatus)}
+                          onChange={(e) => e.target.value && requestMove(f, e.target.value as ReviewStatus)}
                         >
                           <option value="">Move to…</option>
                           {STATUSES.filter((s) => s !== f.status).map((s) => (
@@ -162,29 +156,6 @@ export function TriagePage() {
           }}
         />
       )}
-    </div>
-  );
-}
-
-function AnswerDialog({ flag, onCancel, onSave }: { flag: Flag; onCancel: () => void; onSave: (answer: string) => void }) {
-  const [text, setText] = useState(flag.pm_answer ?? '');
-  return (
-    <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="answer-title">
-      <div className="modal">
-        <h2 id="answer-title">Answer flag {flag.number}</h2>
-        <p>{flag.title}</p>
-        {flag.suggested_rfi && <p className="muted">Question: {flag.suggested_rfi}</p>}
-        <label>
-          Your answer
-          <textarea autoFocus rows={5} value={text} onChange={(e) => setText(e.target.value)} />
-        </label>
-        <div className="modal-actions">
-          <button onClick={onCancel}>Cancel</button>
-          <button className="primary" disabled={!text.trim()} onClick={() => onSave(text.trim())}>
-            Save answer
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

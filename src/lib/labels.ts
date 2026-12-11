@@ -1,4 +1,5 @@
-import type { FlagCategory, FlagStatus, LineStatus, Scope, Severity } from '../types';
+import type { FlagCategory, LineStatus, Scope, Severity } from '../types';
+import type { ReviewStatus } from './triage';
 
 export const SCOPES: Scope[] = [
   'parkade_frames_doors',
@@ -17,7 +18,7 @@ export const SCOPE_LABEL: Record<Scope, string> = {
   parkade_hardware: 'Parkade hardware',
   common_frames_doors: 'Common area frames and doors',
   common_hardware: 'Common area hardware',
-  common_div10: 'Common area Div 10',
+  common_div10: 'Common area Division 10 specialties',
   suite_frames_doors: 'Suite frames and doors',
   suite_door_hardware: 'Suite door hardware',
   suite_entry_hardware: 'Suite entry hardware',
@@ -46,12 +47,17 @@ export const CATEGORY_LABEL: Record<FlagCategory, string> = {
   duplicate_risk: 'Might be counted twice',
 };
 
-export const STATUSES: FlagStatus[] = ['open', 'answered_by_pm', 'rfi_sent', 'resolved'];
-export const STATUS_LABEL: Record<FlagStatus, string> = {
+/**
+ * The statuses Mike sees, in order. "Needs RFI" is kept only in this app (in the progress file),
+ * never in the result file. The result file's codes are kept underneath so old progress files still load.
+ */
+export const STATUSES: ReviewStatus[] = ['open', 'answered_by_pm', 'needs_rfi', 'rfi_sent', 'resolved'];
+export const STATUS_LABEL: Record<ReviewStatus, string> = {
   open: 'Open',
-  answered_by_pm: 'Answered by PM',
+  answered_by_pm: 'Answered',
+  needs_rfi: 'Needs RFI',
   rfi_sent: 'RFI sent',
-  resolved: 'Resolved',
+  resolved: 'Done',
 };
 
 export const LINE_STATUS_LABEL: Record<LineStatus, string> = {

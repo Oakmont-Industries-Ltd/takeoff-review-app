@@ -1,5 +1,6 @@
 import { SEVERITY_LABEL, STATUS_LABEL } from '../lib/labels';
-import type { FlagStatus, Severity } from '../types';
+import type { Severity } from '../types';
+import type { ReviewStatus } from '../lib/triage';
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
   return (
@@ -9,14 +10,14 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
   );
 }
 
-export function StatusBadge({ status }: { status: FlagStatus }) {
+export function StatusBadge({ status }: { status: ReviewStatus }) {
   return <span className={`status status-${status}`}>{STATUS_LABEL[status]}</span>;
 }
 
 export function NoPositionTag() {
   return (
-    <span className="tag-nopos" title="The result file has no position on the drawing for this flag">
-      No position
+    <span className="tag-nopos" title="This flag has no box on the drawing">
+      Not on drawing
     </span>
   );
 }
