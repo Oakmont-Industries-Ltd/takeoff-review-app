@@ -4,6 +4,9 @@ This site is for Mike, or any PM, to check a takeoff run: its flags, drawings, t
 
 Files you open stay on your computer. Nothing is uploaded.
 
+Site: https://oakmont-industries-ltd.github.io/takeoff-review-app/
+It updates by itself a minute or two after each push to `main`.
+
 ## Open a job
 
 1. Open the site link in Chrome or Edge.
