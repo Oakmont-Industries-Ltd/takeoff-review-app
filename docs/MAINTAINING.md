@@ -1,155 +1,248 @@
 # Maintaining the takeoff review site
 
-This is for whoever looks after the site next. The user guide for the PM is the [README](../README.md).
+How the site works and how to change it safely, for the next developer.
+
+The PM's guides are the [README](../README.md) and [USING_THE_SITE.md](USING_THE_SITE.md).
+
+## The one rule
+
+The site is public on GitHub Pages, so it must **never contain job data**. That means no real result files, no PDFs except the demo, and no job, client or address names. Run the [leak check](#leak-check) before every deploy.
 
 ## What it is
 
-A static website. No backend, no login, no analytics, no fonts or scripts from other sites. Everything (including the pdf.js worker, fonts and character maps) is bundled into `dist/`. The PM opens a job's folder from their own computer, and nothing is uploaded. In Chrome and Edge the app saves the PM's progress back into that folder as `review_progress.json` (File System Access API). Other browsers get a download button instead.
-
-The site is public on GitHub Pages, so **it must never contain job data**: no real result files, no PDFs other than the demo, no job, client or address names. See "Leak check" below.
+- A static website. No backend, login, analytics, or fonts and scripts from other sites.
+- Everything is bundled into `dist/`, including the pdf.js worker, fonts and character maps.
+- The PM opens a job folder from their own computer. Nothing is uploaded.
+- In Chrome and Edge, the PM's progress saves back into that folder as `review_progress.json` (File System Access API). Other browsers get a download button.
 
 ## Stack
 
-- Vite + React + TypeScript
-- `react-router-dom` with **HashRouter**, so links work from any GitHub Pages sub-path
-- `pdfjs-dist` to show PDFs. Large files are read in 1 MB pieces (`src/lib/pdf.ts`), and only the page on screen is drawn. When zoomed in, only the visible part is drawn sharp (`src/components/DrawingViewer.tsx`)
-- `ajv` + `ajv-formats` to check every opened file against the contract schema
-- SheetJS (`xlsx`), installed from the official SheetJS CDN tarball (the npm registry copy is old and not maintained), for the Excel exports
-- `vitest` for tests
+- Vite, React and TypeScript.
+- `react-router-dom` with HashRouter, so links work from any GitHub Pages sub-path.
+- `pdfjs-dist` shows the PDFs. Large files are read in 1 MB pieces (`src/lib/pdf.ts`). Only the page on screen is drawn, and when zoomed in, only the visible part is drawn sharp (`src/components/DrawingViewer.tsx`).
+- `ajv` and `ajv-formats` check every opened file against the contract schema.
+- SheetJS (`xlsx`) makes the Excel exports. It is installed from the official SheetJS CDN tarball, because the npm registry copy is old and unmaintained.
+- `vitest` runs the tests.
 
 ## Run it locally
 
-Needs Node 20 or newer.
+You need Node 20 or newer.
 
 ```
 npm install
+```
+
+```
 npm run dev
 ```
 
-Then open the address it prints (usually http://localhost:5173).
+Then open the address it prints, usually http://localhost:5173.
 
-In dev mode only, the Overview page has a **Load test job** button. It reads every `.json` and `.pdf` in `./data` (served by a small dev-server plugin in `vite.config.ts`, never part of the build). `./data` is gitignored. Put a real result file and its PDFs there to test with real data.
+In dev mode only, the Overview page has a **Load test job** button. It reads every `.json` and `.pdf` in `./data`.
 
-Other commands:
+A small dev-server plugin in `vite.config.ts` serves those files. It is never part of the build. `./data` is gitignored, so put a real result file and its PDFs there to test with real data.
 
 | Command | What it does |
 | --- | --- |
 | `npm test` | Runs the vitest tests |
 | `npm run build` | Type checks, then builds the site into `dist/` |
 | `npm run preview` | Serves `dist/` locally to check the build |
-| `npm run demo-pdf` | Redraws the invented demo job (`public/demo/`) |
-| `npm run sync-contract` | Copies the contract schema into `src/contract/` (see below) |
-| `npm run leak-check` | Checks `dist/` and git history for job data |
-| `npm audit` | Checks dependencies. Fix anything high or critical |
+| `npm run demo-pdf` | Redraws the invented demo job in `public/demo/` |
+| `npm run sync-contract` | Copies the contract schema into `src/contract/` (see [The contract](#the-contract)) |
+| `npm run leak-check` | Checks `dist/` and the git history for job data |
+| `npm audit` | Checks dependencies. Fix anything high or critical. |
 
 ## Code map
 
 | Where | What |
 | --- | --- |
-| `src/types.ts` | Types for the result file. Matches the contract schema field for field |
+| `src/types.ts` | Types for the result file. Matches the contract schema field for field. |
 | `src/contract/takeoff_result.schema.json` | The schema the app checks files against |
 | `src/lib/schema.ts` | Schema check and plain-word error messages |
-| `src/lib/bbox.ts` | Box maths: bbox is `[x0, y0, x1, y1]` in PDF points, top-left origin, scaled by rendered width / page width |
-| `src/lib/triage.ts` | The PM's changes: saved in localStorage under `oakmont-triage:<job id>:<run id>`, and as `review_progress.json` (same format as the old export file, so old files still load). Adds the app-only status `needs_rfi` |
-| `src/lib/folder.ts` | Opening a job folder: newest `result*.json`, drawing PDFs by path, name or page count, `review_progress.json`, folder walkers and saving into the folder |
+| `src/lib/bbox.ts` | Box maths. A bbox is `[x0, y0, x1, y1]` in PDF points, top-left origin, scaled by rendered width / page width. |
+| `src/lib/triage.ts` | The PM's changes. Saved in localStorage under `oakmont-triage:<job id>:<run id>`, and as `review_progress.json`. Adds the app-only status `needs_rfi`. |
+| `src/lib/folder.ts` | Opening a job folder: newest `result*.json`, drawing PDFs by path, name or page count, `review_progress.json`, folder walkers, and saving into the folder |
 | `src/lib/filters.ts` | Flag filters, and the review order (high severity first, then by number) |
-| `src/pages/ReviewPage.tsx` | The main flow: one flag at a time, moves on after each decision |
-| `src/components/FlagPanel.tsx` | Flag detail with the Answered, Needs RFI, Done and Skip buttons and their shortcuts. Used on every page |
-| `src/components/HelpDialog.tsx` | "How to use this": shows once on the first visit |
-| `src/components/SaveStatus.tsx` | The one save control in the header |
-| `scripts/ux-walkthrough.mjs` | Does the PM's three jobs on a real job folder like a first-time user, counts clicks, checks each step and takes screenshots |
-| `src/lib/exports.ts` | Rows for the takeoff Excel and the RFI log |
-| `src/lib/runinfo.ts` | Run panel text. Leaves out blank fields. Turns the scores list into one row per scope, whether a file gives one score per scope or one per scope and basis |
+| `src/lib/exports.ts` | Rows for the takeoff Excel and the RFI log, and the local date used in file names |
+| `src/lib/runinfo.ts` | Run details text. Leaves out blank fields. Turns the scores list into one row per scope, from either score layout. |
 | `src/lib/sheets.ts` | Sheet labels: sheet number plus the title cut to about 40 characters |
-| `src/components/Icons.tsx` | The only icons: flag, close, zoom in and zoom out |
-| `scripts/screenshots.mjs` | Screenshots of every page plus an axe check (developer tool) |
 | `src/lib/files.ts` | Matches picked PDFs to drawing files, and the messages for when a job can't be opened |
 | `src/lib/idb.ts` | Keeps the last job and its PDFs in IndexedDB |
 | `src/store.tsx` | App state |
 | `src/pages/` | One file per page |
+| `src/pages/ReviewPage.tsx` | The main flow: one flag at a time, moving on after each decision |
+| `src/components/FlagPanel.tsx` | Flag detail with the Answered, Needs RFI, Done and Skip buttons and their shortcuts. Used on every page. |
+| `src/components/HelpDialog.tsx` | "How to use this". Shows once on the first visit. |
+| `src/components/SaveStatus.tsx` | The one save control in the header |
+| `src/components/Icons.tsx` | The only icons: flag, close, zoom in and zoom out |
+| `scripts/ux-walkthrough.mjs` | Does the PM's three jobs on a real job folder like a first-time user. Counts clicks, checks each step, takes screenshots. |
+| `scripts/screenshots.mjs` | Screenshots of every page plus an axe accessibility check |
 | `scripts/box_check.py` | Draws flag boxes on rendered pages with PyMuPDF, to check positions by eye |
-| `scripts/leak-check.mjs` | Leak check |
+| `scripts/leak-check.mjs` | The leak check |
 
-The result file is never changed. The PM's changes are kept separately and applied on top when the job loads.
+## How the data fits together
 
-Statuses on screen are Open, Answered, Needs RFI, RFI sent and Done. Underneath they are the contract's `open`, `answered_by_pm`, `rfi_sent`, `resolved`, plus `needs_rfi`, which lives only in this app's progress file. Building the RFI log moves the flags on it to `rfi_sent`.
+- The result file is never changed. The PM's changes are kept separately and applied on top when the job loads.
+- `review_progress.json` uses the same format as the old "Export changes" file, so old files still load.
+- Statuses on screen are Open, Answered, Needs RFI, RFI sent and Done.
+- Underneath they are the contract's `open`, `answered_by_pm`, `rfi_sent` and `resolved`, plus `needs_rfi`. `needs_rfi` lives only in this app's progress file.
+- Building the RFI log moves the flags on it to `rfi_sent`.
+- File names use the local date, never UTC, so an evening export gets that day's date.
 
-Zoom is kept in times the fit-to-width size (Fit, 2x, 4x, 8x and so on, up to 8 pixels per PDF point). Jumping to a flag picks the level nearest to the box taking up 15% of the view (`BOX_SHARE` in `DrawingViewer.tsx`).
+Zoom is stored in times the fit-to-width size: Fit, 2x, 4x, 8x and so on, up to 8 pixels per PDF point. Jumping to a flag picks the level nearest to the box filling 15% of the view. That share is `BOX_SHARE` in `DrawingViewer.tsx`.
 
 ## Tests
 
-`npm test` covers bbox scaling, schema error messages, triage save, export and import, the Excel and RFI export rows, the run panel text, sheet labels, and a check that no long dash or emoji is in any UI text. Tests use only invented data.
+`npm test` covers these. All tests use invented data only.
 
-To walk through the PM's three jobs on a real job folder (dev server running):
+- bbox scaling and zoom
+- schema error messages and the contract copy
+- saving changes, export and import
+- opening a folder, matching drawings, review order and undo
+- the Excel and RFI export rows, and local dates in file names
+- the run details text and sheet labels
+- no long dash or emoji in the app, the demo job or the docs
+
+To walk through the PM's three jobs on a real job folder, start the dev server, then run:
 
 ```
 node scripts/ux-walkthrough.mjs /path/to/job-folder http://localhost:5173/ /tmp/ux/after
 ```
 
-It prints the clicks for each job and a list of checks, and saves screenshots of every page at 1440x900 and 1280x800.
+It prints the clicks for each job and a list of checks. It saves screenshots of every page at 1440x900 and 1280x800.
 
 To check box positions on a real job by eye:
 
+1. Install the tools.
+
 ```
 pip install pymupdf pillow
+```
+
+2. Draw the boxes.
+
+```
 python3 scripts/box_check.py data/result.json data /tmp/box-check F046 F021
 ```
 
-Then look at the PNGs in `/tmp/box-check/`.
+3. Look at the PNGs in `/tmp/box-check/`.
 
 ## The contract
 
-The result file format is set by the contract in the takeoff agents repo (`oakmont-takeoffs/contract`). This site reads **schema version 0.1**. The footer shows the app version and the contract version.
+The contract in the takeoff agents repo (`oakmont-takeoffs/contract`) sets the result file format. This site reads **schema version 0.1**. The footer shows the app version and the format version.
 
-**A contract change happens on both sides together.** If the format changes, the agents (which write the file) and this site (which reads it) are updated and released at the same time, and `schema_version` is bumped when something breaks. Never change the contract from this side alone.
+Change the contract on both sides together. The agents write the file and this site reads it, so release both at the same time.
+
+Bump `schema_version` when a change breaks old files. Never change the contract from this side alone.
 
 How the contract gets here:
 
-- A full copy goes in `./contract/` on your computer. It is gitignored, because its notes, its example and one field description name a real job.
-- `npm run sync-contract` copies the schema into `src/contract/` with only the `description` text removed. The validation rules stay exactly the same. A test checks this whenever `./contract/` is present.
-- When the contract changes: copy the new contract into `./contract/`, run `npm run sync-contract`, update `src/types.ts` to match, then run the tests and the build.
+- A full copy lives in `./contract/` on your computer. It is gitignored, because its notes, example and one field description name a real job.
+- `npm run sync-contract` copies the schema into `src/contract/` with only the `description` text removed. The validation rules stay exactly the same.
+- A test checks that the two match whenever `./contract/` is present.
 
-There is a pending proposal in the contract (`CHANGE_PROPOSAL.md`) to add an "option" status for takeoff lines. It is not agreed. Until it is, option lines come as `scope_tbc` with an extra `option: true` field, and this site shows them as "To be confirmed".
+When the contract changes:
+
+1. Copy the new contract into `./contract/`.
+2. Run the sync.
+
+```
+npm run sync-contract
+```
+
+3. Update `src/types.ts` to match.
+4. Run the tests and the build.
+
+The contract has a pending proposal (`CHANGE_PROPOSAL.md`) to add an "option" status for takeoff lines. It is not agreed yet.
+
+Until then, option lines come as `scope_tbc` with an extra `option: true` field. This site shows them as "To be confirmed".
 
 ## Deploying
 
 The site is meant for GitHub Pages in Oakmont's GitHub group. It is not set up yet. To set it up:
 
 1. Push this repo to the group.
-2. Build with `npm ci && npm run build`. The base path defaults to `./`, which works from any sub-path. To set a fixed path instead, set `VITE_BASE_PATH`, for example `VITE_BASE_PATH=/takeoff-review/ npm run build`.
-3. Run `npm run leak-check` and make sure it passes.
-4. Publish the `dist/` folder to GitHub Pages (for example with the official "Deploy static content to Pages" GitHub Action, building on each push to `main`).
-
-## Leak check
-
-Run before every deploy:
+2. Build it.
 
 ```
-npm run build
+npm ci && npm run build
+```
+
+3. The base path defaults to `./`, which works from any sub-path. To set a fixed path instead, set `VITE_BASE_PATH` when building.
+
+```
+VITE_BASE_PATH=/takeoff-review/ npm run build
+```
+
+4. Run the leak check and make sure it passes.
+
+```
 npm run leak-check
 ```
 
-It fails on any PDF other than the demo, any .xlsx, any `result*.json`, or any job, client or address name, in `dist/`, in the git history or in staged files. The names come from the folder names in `~/Documents/oakmont-takeoffs/projects` and from `data/leak_terms.txt`, a list kept only on your computer (it is gitignored, so the names never get into the repo). Add one name per line. Start a line with `=` to match exact case only, for names that are also common words.
+5. Publish the `dist/` folder to GitHub Pages. One way is the official "Deploy static content to Pages" GitHub Action, building on each push to `main`.
+
+## Leak check
+
+Run it before every deploy.
+
+```
+npm run build
+```
+
+```
+npm run leak-check
+```
+
+It fails if `dist/`, the git history or the staged files hold any of these:
+
+- a PDF other than the demo
+- an .xlsx file
+- a `result*.json` file
+- a job, client or address name
+
+The names come from two places:
+
+- the folder names in `~/Documents/oakmont-takeoffs/projects`
+- `data/leak_terms.txt`, a list kept only on your computer. It is gitignored, so the names never reach the repo.
+
+Add one name per line to `data/leak_terms.txt`. For a name that is also a common word, start the line with `=` to match exact case only.
 
 `.gitignore` already blocks `data/`, `*.pdf` (except the demo), `*.xlsx`, `*.xlsb`, `result*.json` and `.env`.
 
 ## Rules for changes
 
-- Keep it static and simple. No backend, no outside scripts or fonts, no tracking.
+- Keep it static and simple. No backend, outside scripts, outside fonts or tracking.
 - Everything the PM sees uses plain words. No semicolons or long dashes in the PM's docs or on screen.
 - Never put real job data in the repo, the tests or the demo.
 
 ## Design rules
 
-The look is set in one file, `src/styles.css`. Keep to its variables.
+The look is set in one file, `src/styles.css`. Use its variables.
 
-- Font: the system font stack only. Sizes: 12 px (badges, footer), 13 px (table detail), 14 px (body), 16 px (panel titles), 20 px (page titles). Nothing under 12 px.
+- Font: the system font stack only.
+- Text sizes: 12 px (badges, footer), 13 px (table detail), 14 px (body), 16 px (panel titles), 20 px (page titles). Nothing under 12 px.
 - Spacing: 4, 8, 12, 16, 24 and 32 px only (`--s1` to `--s6`).
-- Colour: greys, white and one accent blue. Severity colours appear in the severity badges and on the flag boxes on the drawing (`--marker-high`, `--marker-medium`, `--marker-low`). The selected box gets a yellow fill and a dark ring.
-- Below 1100 px wide (1500 px on the Status board, which has five columns), the flag panel slides over the page instead of squeezing it (`src/lib/useWide.ts`). Esc or the close button shuts it.
+- Colour: greys, white and one accent blue.
+- Severity colours appear only in the severity badges and on the flag boxes (`--marker-high`, `--marker-medium`, `--marker-low`). The selected box gets a yellow fill and a dark ring.
+- Below 1100 px wide, the flag panel slides over the page instead of squeezing it (`src/lib/useWide.ts`). Esc or the close button shuts it.
+- The Status board has five columns, so its panel starts sliding over at 1500 px.
 - Every table row on a page has the same height. Long text is cut with "…" and shown in full on hover.
 - One primary (blue) button per page. Rare or destructive actions use the quiet style.
 - Icons: only flag, close and zoom, as inline SVGs in `src/components/Icons.tsx`. No icon library.
-- No motion, except the flash on a selected box. No dark mode.
+- No motion except the flash on a selected box. No dark mode.
 - `npm test` fails if an em dash, en dash or emoji appears in the app, the demo job or the docs.
-- To check the look and contrast: start `npm run dev`, then run `node scripts/screenshots.mjs /tmp/design/now`. It saves screenshots of every page with the test job and runs an axe accessibility check (results in `axe.json`).
+
+To check the look and contrast:
+
+1. Start the dev server.
+
+```
+npm run dev
+```
+
+2. Take the screenshots and run the axe check. The results go in `axe.json`.
+
+```
+node scripts/screenshots.mjs /tmp/design/now
+```

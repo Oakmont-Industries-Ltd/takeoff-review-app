@@ -1,0 +1,119 @@
+# Using the takeoff review site
+
+The full guide for Mike, or any PM, to every page and button of the takeoff review site.
+
+The short version is in the [README](../README.md). This guide adds the detail.
+
+Files you open stay on your computer. Nothing is uploaded. The site only reads the files you pick and saves your progress into the job folder.
+
+## Browsers
+
+Use Chrome or Edge. Other browsers work, but only Chrome and Edge can save your progress into the job folder for you.
+
+The first time you open the site, a short guide shows. Open it again any time with **How to use this** at the top right.
+
+## Opening a job
+
+**Open job folder** is on the **Overview** page. You can also drag the job folder onto the page.
+
+The site finds these by itself:
+
+- The newest takeoff result file in the folder. That is any file named `result` something `.json`.
+- The drawing PDFs that result file names. It looks by name anywhere in the folder, then by page count if a file was renamed. It only asks you which file is which when it really can't tell.
+- Your saved progress, `review_progress.json`, if you worked on this job before.
+
+The Overview then says what it found in one line, such as "9 flags, 1 drawing set found".
+
+If a drawing is not in the folder, the **Drawings** box lists it with a **Pick a PDF** button. Flags on that drawing still show, without the drawing.
+
+To pick the files yourself, click **Pick the files one by one instead**. Once a job is open, the link is **Pick files instead**. Pick the result file and the drawing PDFs together by holding Ctrl (Cmd on a Mac).
+
+To look around first, click **Try the demo job**. It is an invented job called Demo Tower.
+
+## Reviewing flags
+
+**Start reviewing** opens the most important open flag first. High severity comes first, then medium, then low. The drawing sits beside it, zoomed in on the flag's box so the room around it shows.
+
+| Button | What it does |
+| --- | --- |
+| **Answered** | Opens a box to type your answer. Click **Save answer** or press Ctrl+Enter. |
+| **Needs RFI** | Marks the flag for the RFI log. |
+| **Done** | The flag is dealt with. |
+| **Skip** | Leaves the flag open to come back to later. |
+
+After each button, the next open flag opens by itself. The top of the panel shows how many are left, for example "146 of 188 left".
+
+- **Back** goes to the flag you saw before.
+- **Next** moves on without deciding.
+- **Undo**, under the buttons, takes back your last choice.
+- At the end, the page says so. If you skipped flags, click **Go through the open flags again**.
+- When a flag has more than one box, the panel shows "Box 1 of 3". Use **Previous box** and **Next box**.
+
+| Key | What it does |
+| --- | --- |
+| J | Next flag |
+| K | Back to the flag before |
+| A | Answered (type your answer) |
+| R | Needs RFI |
+| D | Done |
+| S | Skip |
+| Esc | Close. On the Review page it goes back to the Overview. |
+
+## Sending RFIs and exporting the takeoff
+
+On **RFIs**, the flags you marked Needs RFI are already ticked. Tick any others you want to add.
+
+**Build RFI log** downloads an Excel file with these columns: RFI number, flag number, sheet number, openings, question and status. The RFI number is left blank for you to fill in.
+
+The flags on the log move to **RFI sent**. Click **Undo** if you built it too soon.
+
+On **Takeoff**, **Export to Excel** downloads the whole takeoff as an .xlsx file.
+
+## How your work is saved
+
+- In Chrome and Edge, your work saves into the job folder as `review_progress.json` after every change. The top right says "Saved to job folder" with the time.
+- Next time you open the job folder, your progress loads by itself. This works on any computer that can see the folder.
+- After a refresh or the next day, the browser may ask again. Click **Allow saving to job folder** at the top right.
+- In other browsers, the top right has a **Download progress file** button. A yellow reminder shows when you have changes not yet downloaded.
+- Move the downloaded `review_progress.json` into the job folder. It loads by itself next time you open the folder.
+- Your work is also kept in this browser, so a refresh never loses it.
+- The result file itself is never changed.
+
+## The other pages
+
+- **Flags** lists every flag, with the drawing beside it. Filter by severity, category, scope or status, or search the title and detail. Click a flag to open its panel.
+- The flag panel on every page has the same buttons. **Back to Open** takes the place of Skip. On the Flags page, move through the list with the Up and Down arrow keys, or J and K.
+- **Drawings** shows the drawing on its own. Pick a sheet from the list at the top, or step through pages with the arrows. Click a flag box to open that flag.
+- **Status board** shows every flag as a card in five columns: **Open**, **Answered**, **Needs RFI**, **RFI sent** and **Done**. Drag a card to another column, or use the **Move to** list on the card.
+- **Load a progress file**, on the Status board, brings in a `review_progress.json` from somewhere else. If a flag was changed in both places, the newer change wins.
+- **Takeoff** lists the takeoff lines by scope, with a carried total for each scope. Totals count carried lines only.
+- On the Takeoff page, grey lines are **By others** and yellow lines are **To be confirmed**.
+- On the Takeoff page, a blue flag mark with a number means the line has a flag. Click it to open the flag. Click the sheet to open the drawing on that page.
+
+## The drawing
+
+- Each box is coloured by severity: red for high, amber for medium, grey for low. The flag number sits on its corner.
+- The selected flag has a thicker box with a yellow fill and a dark outline. It flashes when it opens.
+- Zoom shows as **Fit**, **2x**, **4x**, **8x** and so on. Use the magnifying glasses or pick a level from the list. **Fit** shows the whole width of the sheet.
+- When boxes sit on top of each other, a click shows a small list of the flags there. Click the one you want.
+- Drag the drawing with the mouse to move around.
+- On a window narrower than about 1100 pixels, the flag panel slides over the page. On the Status board this happens below about 1500 pixels, so all five columns fit. Close it with Esc or the X.
+- A flag tagged **Not on drawing** has no box. You can still read it and decide what to do with it.
+
+## For whoever runs the takeoff agents
+
+The bottom of the Overview has two closed sections:
+
+- **Run details** shows the result file name, kit version, model, and a **View trace** link when there is one.
+- **Test scores (for checking the agents)** shows only when the result file has accuracy scores from an answer key. A normal job never shows it.
+
+## Fixing problems
+
+| Problem | What to do |
+| --- | --- |
+| A box is in the wrong place, or a flag looks wrong | Write down the flag number and sheet and take a screenshot. Send them to whoever runs the takeoff agents. The site only shows what is in the result file. |
+| The drawing does not show | On the Overview, click **Pick a PDF** next to that drawing. Or open the job folder again. |
+| The page is blank or stuck | Refresh the page. If that fails, click **Close this job** on the Overview and open the job folder again. Your work in the job folder is safe. |
+| Your changes are gone | Open the job folder again and `review_progress.json` loads by itself. If the file is somewhere else, use **Load a progress file** on the Status board. |
+| "There is no takeoff result file" | The folder has no `result.json`. Pick the job's own folder. |
+| "This file can't be opened" | The result file is not in the format this site reads. Send the list on screen and the file to whoever runs the takeoff agents. |

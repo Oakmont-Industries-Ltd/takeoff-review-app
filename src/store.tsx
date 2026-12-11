@@ -117,7 +117,7 @@ interface JobContextValue {
 const JobContext = createContext<JobContextValue | null>(null);
 
 const PDF_NOT_KEPT =
-  'The browser did not keep the drawing PDF, so please pick it again. This happens when the file is large or the browser is short on space. Your flags and changes are safe.';
+  'The browser did not keep the drawing PDF, so pick it again. This happens with large files or when the browser is short on space. Your flags and changes are safe.';
 
 function storage(): Storage | null {
   try {
@@ -226,7 +226,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
     }
     setPdfNotice(
       failed
-        ? 'The browser could not keep a copy of the drawing PDF, probably because it is large. It works now, but after a refresh you will need to pick the PDF again.'
+        ? 'The browser could not keep a copy of the drawing PDF, probably because it is large. It works now. After a refresh, pick the PDF again.'
         : null,
     );
   }, []);
@@ -298,7 +298,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
       try {
         await idbSet(LAST_JOB_KEY, { text, fileName: jsons[0].name, savedAt: new Date().toISOString() } satisfies SavedJob);
       } catch {
-        notes.push('The browser could not keep this job for next time. It works now, but after a refresh you will need to open it again.');
+        notes.push('The browser could not keep this job for next time. It works now. After a refresh, open it again.');
       }
       const { next, unmatched } = await placePdfs(r, pdfs, keep);
       if (unmatched.length) {
@@ -336,7 +336,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
       try {
         await idbSet(LAST_JOB_KEY, { text, fileName: resultItem.path, savedAt: new Date().toISOString() } satisfies SavedJob);
       } catch {
-        notes.push('The browser could not keep this job for next time. It works now, but after a refresh you will need to open it again.');
+        notes.push('The browser could not keep this job for next time. It works now. After a refresh, open it again.');
       }
 
       // Drawings: by name first, then by page count. Ask Mike only when two PDFs could both be the one.

@@ -167,7 +167,7 @@ export function FlagPanel({ showDrawingLink, review }: { showDrawingLink: boolea
       </dl>
 
       <section className="decide" aria-label="Decide what to do with this flag">
-        <h3>What do you want to do?</h3>
+        <h3>Decide this flag</h3>
         <div className="decide-grid">
           <button className="decide-btn" aria-pressed={flag.status === 'answered_by_pm'} onClick={() => setAsking(flag)}>
             <span>Answered</span>

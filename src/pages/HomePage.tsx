@@ -239,7 +239,7 @@ function OpenJob({
             <p>Some drawings could not be told apart by name or page count. Choose which file is which.</p>
           ) : (
             <p className="muted">
-              Flags on drawings that are not open still show in the list, just without the drawing. Pick a PDF if you have it somewhere else.
+              Flags on missing drawings still show in the list, without the drawing. Pick a PDF if you have it somewhere else.
             </p>
           )}
           <table>
