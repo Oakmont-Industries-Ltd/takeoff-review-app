@@ -23,3 +23,31 @@ export function isPdf(file: File): boolean {
 export function isJson(file: File): boolean {
   return file.type === 'application/json' || /\.json$/i.test(file.name);
 }
+
+export const NO_JSON_MESSAGE = "No result.json was picked. Pick the job's result.json together with its drawing PDFs.";
+
+/** Why a job could not be opened. Only "format" means the result file failed the schema check. */
+export type OpenFailure = 'no-json' | 'format' | 'error';
+
+/** Heading and first line shown above the list of problems. */
+export function failureText(kind: OpenFailure | undefined): { heading: string; intro: string | null } {
+  switch (kind) {
+    case 'format':
+      return { heading: "This file can't be opened", intro: 'The result file does not match the expected format. Here is what is wrong:' };
+    case 'no-json':
+      return { heading: 'Nothing to open yet', intro: null };
+    default:
+      return { heading: "The job can't be opened", intro: null };
+  }
+}
+
+/** Splits picked files into result files, PDFs and anything else. */
+export function sortPicked<T extends { name: string; type: string }>(files: T[]) {
+  const json = (f: T) => f.type === 'application/json' || /\.json$/i.test(f.name);
+  const pdf = (f: T) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+  return {
+    jsons: files.filter(json),
+    pdfs: files.filter(pdf),
+    others: files.filter((f) => !json(f) && !pdf(f)),
+  };
+}

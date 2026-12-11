@@ -187,3 +187,12 @@ tr.line-scope_tbc td { background: #fff7c2; }
 .legend-chip.line-scope_tbc { background: #fff7c2; }
 .flag-icon { border: none; background: none; color: var(--high); padding: 0 0.2rem; font-weight: 600; white-space: nowrap; }
 .rfi-table tbody tr { cursor: pointer; }
+
+/* List shown when a click lands on more than one flag box */
+.box-picker { position: absolute; z-index: 5; min-width: 220px; max-width: 340px; background: #fff; border: 1px solid #c8c8c8; border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); padding: 0.3rem; transform: translate(8px, 8px); cursor: default; }
+.box-picker-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--muted); padding: 0.1rem 0.4rem 0.3rem; }
+.box-picker ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
+.box-picker li button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 0.35rem 0.4rem; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
+.box-picker li button:hover, .box-picker li button:focus { background: #f0f4ff; }
+.box-picker-title { color: #333; }
+.sheet-select { max-width: 26rem; }

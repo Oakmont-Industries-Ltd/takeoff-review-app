@@ -4,6 +4,7 @@ import { useJob } from '../store';
 import { CATEGORY_LABEL, scopeLabel } from '../lib/labels';
 import { NoPositionTag, SeverityBadge, StatusBadge } from './Badges';
 import { hasPosition } from '../lib/filters';
+import { findSheet, sheetLabel } from '../lib/sheets';
 
 /** Detail for the selected flag. Shows on the flags, drawing, triage and takeoff pages. */
 export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
@@ -122,9 +123,15 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
           <ol className="locations">
             {locs.map((l, i) => (
               <li key={i} className={i === idx ? 'current' : ''}>
-                <button className="link" onClick={() => goTo(i)}>
-                  {l.sheet_number ?? `Page ${l.page}`}
-                </button>
+                {(() => {
+                  const sh = findSheet(result, l.document_id, l.page);
+                  const lab = sheetLabel({ sheet_number: l.sheet_number ?? sh?.sheet_number, page: l.page, title: sh?.title }, l.page);
+                  return (
+                    <button className="link" onClick={() => goTo(i)} title={lab.full}>
+                      {lab.text}
+                    </button>
+                  );
+                })()}
                 {l.label ? ` ${l.label}` : ''}
                 {!l.bbox && <NoPositionTag />}
                 {result.documents.length > 1 && <span className="muted small"> in {docTitle(l.document_id)}</span>}

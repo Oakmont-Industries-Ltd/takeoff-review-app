@@ -41,3 +41,25 @@ export function zoomForBox(
   const z = Math.min((viewerWidthPx * share) / w, (viewerHeightPx * share) / h);
   return Math.max(minZoom, Math.min(maxZoom, z));
 }
+
+/**
+ * The boxes under a point (in PDF points), one per flag, with the box drawn on top first.
+ * Boxes later in the list are drawn on top. tolerance widens each box a little,
+ * because very small boxes are drawn a few pixels bigger than they are.
+ */
+export function boxesAtPoint<T extends { flagId: string; bbox: BBox }>(boxes: T[], x: number, y: number, tolerance = 0): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (let i = boxes.length - 1; i >= 0; i--) {
+    const b = boxes[i];
+    const x0 = Math.min(b.bbox[0], b.bbox[2]) - tolerance;
+    const x1 = Math.max(b.bbox[0], b.bbox[2]) + tolerance;
+    const y0 = Math.min(b.bbox[1], b.bbox[3]) - tolerance;
+    const y1 = Math.max(b.bbox[1], b.bbox[3]) + tolerance;
+    if (x >= x0 && x <= x1 && y >= y0 && y <= y1 && !seen.has(b.flagId)) {
+      seen.add(b.flagId);
+      out.push(b);
+    }
+  }
+  return out;
+}

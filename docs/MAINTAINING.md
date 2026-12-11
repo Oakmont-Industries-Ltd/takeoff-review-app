@@ -52,6 +52,9 @@ Other commands:
 | `src/lib/bbox.ts` | Box maths: bbox is `[x0, y0, x1, y1]` in PDF points, top-left origin, scaled by rendered width / page width |
 | `src/lib/triage.ts` | Triage changes: saved in localStorage under `oakmont-triage:<job id>:<run id>`, export and import |
 | `src/lib/exports.ts` | Rows for the takeoff Excel and the RFI log |
+| `src/lib/runinfo.ts` | Run panel text. Leaves out blank fields. Turns the scores list into one row per scope, whether a file gives one score per scope or one per scope and basis |
+| `src/lib/sheets.ts` | Sheet labels: sheet number plus the title cut to about 40 characters |
+| `src/lib/files.ts` | Matches picked PDFs to drawing files, and the messages for when a job can't be opened |
 | `src/lib/idb.ts` | Keeps the last job and its PDFs in IndexedDB |
 | `src/store.tsx` | App state |
 | `src/pages/` | One file per page |

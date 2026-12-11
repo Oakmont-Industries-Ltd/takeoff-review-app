@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useJob } from '../store';
-import { bboxToCss, zoomForBox } from '../lib/bbox';
+import { bboxToCss, boxesAtPoint, zoomForBox } from '../lib/bbox';
 import { SEVERITY_COLOR } from '../lib/labels';
+import { sheetLabel } from '../lib/sheets';
 import type { PDFDocumentProxy, PDFPageProxy } from '../lib/pdf';
 import type { BBox, Severity } from '../types';
 import { PickPdfButton } from './PickPdfButton';
@@ -14,6 +15,7 @@ const ZOOM_STEP = 1.25;
 interface PageBox {
   flagId: string;
   number: number;
+  title: string;
   severity: Severity;
   bbox: BBox;
   locIndex: number;
@@ -216,7 +218,7 @@ export function DrawingViewer() {
     for (const f of liveFlags) {
       (f.locations ?? []).forEach((loc, i) => {
         if (loc.document_id === docId && loc.page === page.pageNumber && loc.bbox) {
-          out.push({ flagId: f.id, number: f.number, severity: f.severity, bbox: loc.bbox, locIndex: i });
+          out.push({ flagId: f.id, number: f.number, title: f.title, severity: f.severity, bbox: loc.bbox, locIndex: i });
         }
       });
     }
@@ -224,10 +226,42 @@ export function DrawingViewer() {
     return out.sort((a, b) => Number(a.flagId === selection.flagId) - Number(b.flagId === selection.flagId));
   }, [liveFlags, docId, page, selection.flagId]);
 
+  // When a click lands on more than one flag box, list those flags to pick from.
+  const [picker, setPicker] = useState<{ left: number; top: number; boxes: PageBox[] } | null>(null);
+  useEffect(() => setPicker(null), [page, zoom, docId]);
+  useEffect(() => {
+    if (!picker) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPicker(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [picker]);
+  const onBoxClick = (e: React.MouseEvent, b: PageBox) => {
+    const pageEl = (e.currentTarget as HTMLElement).closest('.page') as HTMLElement | null;
+    // A keyboard press has no pointer position, so open the box that has focus.
+    if (!pageEl || !pageSize || e.detail === 0) {
+      setPicker(null);
+      selectFlag(b.flagId, { locIndex: b.locIndex, focus: false });
+      return;
+    }
+    const rect = pageEl.getBoundingClientRect();
+    const scale = cssW / pageSize.w;
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const hits = boxesAtPoint(boxes, px / scale, py / scale, 3 / scale);
+    if (hits.length > 1) {
+      setPicker({ left: px, top: py, boxes: hits });
+    } else {
+      setPicker(null);
+      const one = hits[0] ?? b;
+      selectFlag(one.flagId, { locIndex: one.locIndex, focus: false });
+    }
+  };
+
   // Drag the drawing to move around.
   const drag = useRef<{ x: number; y: number; sl: number; st: number } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('.markup')) return;
+    if ((e.target as HTMLElement).closest('.markup, .box-picker')) return;
+    setPicker(null);
     const el = scrollRef.current!;
     drag.current = { x: e.clientX, y: e.clientY, sl: el.scrollLeft, st: el.scrollTop };
     el.setPointerCapture(e.pointerId);
@@ -271,6 +305,8 @@ export function DrawingViewer() {
         )}
         <select
           aria-label="Sheet"
+          className="sheet-select"
+          title={currentSheet ? sheetLabel(currentSheet, currentSheet.page).full : undefined}
           value={currentSheet ? String(currentSheet.page) : ''}
           onChange={(e) => {
             if (docId && e.target.value) {
@@ -281,9 +317,8 @@ export function DrawingViewer() {
         >
           {!currentSheet && <option value="">Page {view.page}</option>}
           {docSheets.map((s) => (
-            <option key={s.page} value={s.page}>
-              {s.sheet_number ?? `Page ${s.page}`}
-              {s.title ? `  ${s.title}` : ''}
+            <option key={s.page} value={s.page} title={sheetLabel(s, s.page).full}>
+              {sheetLabel(s, s.page).text}
             </option>
           ))}
         </select>
@@ -356,7 +391,7 @@ export function DrawingViewer() {
                         color: SEVERITY_COLOR[b.severity],
                       }}
                       title={`Flag ${b.number}`}
-                      onClick={() => selectFlag(b.flagId, { locIndex: b.locIndex, focus: false })}
+                      onClick={(e) => onBoxClick(e, b)}
                     >
                       <span className="markup-num" style={{ background: SEVERITY_COLOR[b.severity] }}>
                         {b.number}
@@ -365,6 +400,31 @@ export function DrawingViewer() {
                   );
                 })}
               </div>
+              {picker && (
+                <div className="box-picker" role="dialog" aria-label="Flags here" style={{ left: picker.left, top: picker.top }}>
+                  <div className="box-picker-head">
+                    <span>{picker.boxes.length} flags here</span>
+                    <button className="link" onClick={() => setPicker(null)} aria-label="Close">
+                      Close
+                    </button>
+                  </div>
+                  <ul>
+                    {picker.boxes.map((b) => (
+                      <li key={`${b.flagId}-${b.locIndex}`}>
+                        <button
+                          onClick={() => {
+                            setPicker(null);
+                            selectFlag(b.flagId, { locIndex: b.locIndex, focus: false });
+                          }}
+                        >
+                          <span className="dot" style={{ background: SEVERITY_COLOR[b.severity] }} /> <strong>Flag {b.number}</strong>{' '}
+                          <span className="box-picker-title">{b.title}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </div>

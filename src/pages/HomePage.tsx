@@ -3,13 +3,8 @@ import { Link } from 'react-router-dom';
 import { useJob, type OpenOutcome } from '../store';
 import { SEVERITIES, SEVERITY_COLOR, SEVERITY_LABEL, STATUSES, STATUS_LABEL, scopeLabel } from '../lib/labels';
 import { PickPdfButton } from '../components/PickPdfButton';
-
-function formatDate(value?: string): string {
-  if (!value) return '';
-  const d = new Date(value.length === 10 ? `${value}T12:00:00` : value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-}
+import { drawingSetText, formatDate, isBlank, scoreTable } from '../lib/runinfo';
+import { failureText } from '../lib/files';
 
 async function fetchAsFile(url: string, name: string, type: string): Promise<File> {
   const res = await fetch(url);
@@ -41,7 +36,7 @@ function OpenJob() {
     try {
       setOutcome(await openFiles(files));
     } catch {
-      setOutcome({ ok: false, problems: ['Something went wrong while opening the files. Please try again.'], notes: [] });
+      setOutcome({ ok: false, problems: ['Something went wrong while opening the files. Please try again.'], notes: [], failure: 'error' });
     } finally {
       setBusy(false);
     }
@@ -57,7 +52,7 @@ function OpenJob() {
       ]);
       setOutcome(await openFiles(files));
     } catch {
-      setOutcome({ ok: false, problems: ['The demo job could not be loaded.'], notes: [] });
+      setOutcome({ ok: false, problems: ['The demo job could not be loaded.'], notes: [], failure: 'error' });
     } finally {
       setBusy(false);
     }
@@ -73,7 +68,7 @@ function OpenJob() {
       );
       setOutcome(await openFiles(files));
     } catch {
-      setOutcome({ ok: false, problems: ['No test job found in the ./data folder.'], notes: [] });
+      setOutcome({ ok: false, problems: ['No test job found in the ./data folder.'], notes: [], failure: 'error' });
     } finally {
       setBusy(false);
     }
@@ -130,14 +125,18 @@ function OpenJob() {
 
       {outcome && !outcome.ok && (
         <div className="problems" role="alert">
-          <h2>This file can't be opened</h2>
-          <p>The result file does not match the expected format. Here is what is wrong:</p>
-          <ul>
-            {outcome.problems.map((p, i) => (
-              <li key={i}>{p}</li>
-            ))}
-          </ul>
-          <p className="muted">Send this list and the file to whoever runs the takeoff agents.</p>
+          <h2>{failureText(outcome.failure).heading}</h2>
+          {failureText(outcome.failure).intro && <p>{failureText(outcome.failure).intro}</p>}
+          {outcome.failure === 'no-json' ? (
+            <p>{outcome.problems[0]}</p>
+          ) : (
+            <ul>
+              {outcome.problems.map((p, i) => (
+                <li key={i}>{p}</li>
+              ))}
+            </ul>
+          )}
+          {outcome.failure === 'format' && <p className="muted">Send this list and the file to whoever runs the takeoff agents.</p>}
         </div>
       )}
       {outcome?.notes.length ? (
@@ -206,42 +205,26 @@ function RunPanel() {
   const bySeverity = SEVERITIES.map((s) => ({ s, n: liveFlags.filter((f) => f.severity === s).length }));
   const byStatus = STATUSES.map((s) => ({ s, n: liveFlags.filter((f) => f.status === s).length }));
   const opened = result.documents.filter((d) => pdfFiles[d.id]).length;
+  const scores = scoreTable(result.scores);
+  // Blank values are left out, so no row shows an empty value or a stray comma.
+  const facts: [string, string][] = [
+    ['Client', job.client?.trim() ?? ''],
+    ['Drawing set', drawingSetText(job.drawing_set, result.documents)],
+    ['Run date', formatDate(run.started_at)],
+    ['Kit version', run.kit_version?.trim() ?? ''],
+    ['Model', run.model?.trim() ?? ''],
+    ['Drawings open', `${opened} of ${result.documents.length}`],
+  ];
 
   return (
     <section className="card run-panel">
-      <h1>{job.name}</h1>
+      <h1>{isBlank(job.name) ? job.id : job.name}</h1>
       <dl className="facts">
-        {job.client && (
-          <>
-            <dt>Client</dt>
-            <dd>{job.client}</dd>
-          </>
-        )}
-        {job.drawing_set && (
-          <>
-            <dt>Drawing set</dt>
-            <dd>
-              {job.drawing_set.name ?? ''}
-              {job.drawing_set.issue_date ? `, issued ${formatDate(job.drawing_set.issue_date)}` : ''}
-            </dd>
-          </>
-        )}
-        <dt>Run date</dt>
-        <dd>{formatDate(run.started_at)}</dd>
-        <dt>Kit version</dt>
-        <dd>{run.kit_version}</dd>
-        {run.model && (
-          <>
-            <dt>Model</dt>
-            <dd>{run.model}</dd>
-          </>
-        )}
-        <dt>Drawings open</dt>
-        <dd>
-          {opened} of {result.documents.length}
-        </dd>
+        {facts.map(([label, value]) => (
+          <Fact key={label} label={label} value={value} />
+        ))}
       </dl>
-      {run.trace_url && (
+      {!isBlank(run.trace_url) && (
         <p>
           <a href={run.trace_url} target="_blank" rel="noreferrer noopener">
             View trace
@@ -273,28 +256,43 @@ function RunPanel() {
       </div>
 
       <h2>Accuracy</h2>
-      {result.scores && result.scores.length > 0 ? (
+      {scores.rows.length > 0 ? (
         <table className="scores">
           <thead>
             <tr>
               <th>Scope</th>
-              <th>Match</th>
+              <th title="Share of line items that match the answer key">Item %</th>
+              <th title="Share of the total quantity that matches the answer key">Quantity %</th>
+              {scores.hasRule && <th title="Match after the agreed counting rules are applied">Rule-adjusted %</th>}
+              {scores.otherBases.map((b) => (
+                <th key={b}>{basisTitle(b)} %</th>
+              ))}
               <th title="Differences the agent had flagged">Flagged</th>
               <th title="Differences it missed without a flag">Missed</th>
             </tr>
           </thead>
           <tbody>
-            {result.scores.map((sc, i) => (
-              <tr key={i}>
-                <td>{scopeLabel(sc.scope)}</td>
+            {scores.rows.map((row) => (
+              <tr key={row.scope}>
+                <td title={row.answerKey ? `Answer key: ${row.answerKey}` : undefined}>{scopeLabel(row.scope)}</td>
                 <td>
-                  <div className="bar" title={`Compared by ${sc.basis}`}>
-                    <div className="bar-fill" style={{ width: `${Math.max(0, Math.min(100, sc.match_pct))}%` }} />
-                    <span>{sc.match_pct.toFixed(1)}%</span>
-                  </div>
+                  <Pct value={row.items} />
                 </td>
-                <td>{sc.flagged ?? ''}</td>
-                <td>{sc.missed ?? ''}</td>
+                <td>
+                  <Pct value={row.quantity} />
+                </td>
+                {scores.hasRule && (
+                  <td>
+                    <Pct value={row.rule} />
+                  </td>
+                )}
+                {scores.otherBases.map((b) => (
+                  <td key={b}>
+                    <Pct value={row.other[b]} />
+                  </td>
+                ))}
+                <td>{row.flagged ?? ''}</td>
+                <td>{row.missed ?? ''}</td>
               </tr>
             ))}
           </tbody>
@@ -307,4 +305,29 @@ function RunPanel() {
       </p>
     </section>
   );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  if (isBlank(value)) return null;
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </>
+  );
+}
+
+function Pct({ value }: { value?: number }) {
+  if (value === undefined || value === null || Number.isNaN(value)) return <span className="muted small">Not scored</span>;
+  return (
+    <div className="bar">
+      <div className="bar-fill" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+      <span>{value.toFixed(1)}%</span>
+    </div>
+  );
+}
+
+function basisTitle(basis: string): string {
+  const t = basis.replace(/[_-]+/g, ' ').trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }

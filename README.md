@@ -30,7 +30,7 @@ Good to know:
 
 - **Job details**: client, drawing set, run date, kit version and model. If there is a **View trace** link, it opens the technical record of the run.
 - **Flags by severity** and **Flags by status**: the counts include your triage changes.
-- **Accuracy**: when the run was tested against an answer key, each scope shows a match bar plus the differences the agent flagged and the ones it missed. Otherwise it says "Not tested against an answer key."
+- **Accuracy**: when the run was tested against an answer key, each scope has one row. It shows the item match, the quantity match, the rule-adjusted match when there is one, the differences the agent flagged and the ones it missed. "Not scored" means the run has no score of that kind for that scope. Hover over a scope to see which answer key was used. If the run was not tested, it says "Not tested against an answer key."
 
 ## Flags
 
@@ -38,7 +38,7 @@ The **Flags** page lists every flag: number, severity, category, scope, status a
 
 - Severity colours: **high is red**, **medium is orange**, **low is grey**.
 - Use the boxes at the top to filter by severity, category, scope or status. Type in the search box to search the title and detail.
-- Click a flag to open its panel on the right. The panel has the detail, the suggested RFI with a **Copy** button, the openings and the locations (sheet number and label).
+- Click a flag to open its panel on the right. The panel has the detail, the suggested RFI with a **Copy** button, the openings and the locations (sheet number, a short sheet title and the label). Hover over a location to see the full sheet title.
 - A flag tagged **no position** has no box on the drawing. You can still read it and triage it.
 
 ## The drawing
@@ -48,7 +48,8 @@ On a wide screen the drawing shows next to the flag list. On a small screen, cli
 - Clicking a flag opens the drawing on that page, zooms to the box and makes it flash.
 - When a flag has several locations, the panel shows "1 of 3". Use **Next** and **Back** to step through them.
 - Each box has the flag number on its corner and is coloured by severity. Click a box to open that flag.
-- Use the sheet list at the top to jump to a sheet. Use **+** and **−** to zoom, and **Fit to width** to see the whole width again.
+- When boxes sit on top of each other, a click shows a small list of the flags there. Click the one you want.
+- Use the sheet list at the top to jump to a sheet. Long sheet titles are cut short. Hover to see the full title. Use **+** and **−** to zoom, and **Fit to width** to see the whole width again.
 - Drag the drawing with the mouse to move around.
 
 ## The triage board
@@ -93,6 +94,7 @@ The **Takeoff** page lists the takeoff lines grouped by scope, with a carried to
 - **The drawing does not show**: go to **Home** and pick the PDF again.
 - **The page is blank or stuck**: refresh the page. If that does not help, click **Close this job** on the Home page and open the job again. Export your changes first if you can.
 - **Your triage changes are gone**: open the job, then **Import changes** with your latest exported file.
+- **"No result.json was picked"**: you picked only PDFs. Pick the job's result.json together with its drawing PDFs.
 - **"This file can't be opened"**: the result file does not match the format this site reads. Send the list on screen and the file to whoever runs the takeoff agents.
 
 For whoever looks after the site next, see [docs/MAINTAINING.md](docs/MAINTAINING.md).

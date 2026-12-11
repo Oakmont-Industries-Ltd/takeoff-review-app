@@ -11,7 +11,7 @@ const validateFn = ajv.compile<TakeoffResult>(schema);
 
 export type CheckResult =
   | { ok: true; result: TakeoffResult }
-  | { ok: false; problems: string[] };
+  | { ok: false; problems: string[]; reason: 'unreadable' | 'schema' };
 
 const SECTION_NAMES: Record<string, string> = {
   job: 'Job',
@@ -119,6 +119,7 @@ export function checkResultText(text: string, maxProblems = 25): CheckResult {
     return {
       ok: false,
       problems: ['This is not a readable result file. It may be damaged, cut short, or not a JSON file at all.'],
+      reason: 'unreadable',
     };
   }
   return checkResultData(data, maxProblems);
@@ -137,5 +138,5 @@ export function checkResultData(data: unknown, maxProblems = 25): CheckResult {
   }
   const problems = sentences.slice(0, maxProblems);
   if (sentences.length > maxProblems) problems.push(`And ${sentences.length - maxProblems} more problems.`);
-  return { ok: false, problems };
+  return { ok: false, problems, reason: 'schema' };
 }

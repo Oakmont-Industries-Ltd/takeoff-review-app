@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BBox, Flag, FlagStatus, TakeoffResult } from './types';
 import { checkResultText } from './lib/schema';
-import { matchPdf, isJson, isPdf } from './lib/files';
+import { matchPdf, isPdf, sortPicked, NO_JSON_MESSAGE, type OpenFailure } from './lib/files';
 import { LAST_JOB_KEY, clearSavedPdfs, idbDelete, idbGet, idbSet, pdfKey, type SavedJob } from './lib/idb';
 import { openPdf, type PDFDocumentProxy } from './lib/pdf';
 import {
@@ -43,6 +43,8 @@ export interface OpenOutcome {
   ok: boolean;
   problems: string[];
   notes: string[];
+  /** Set when ok is false. Only "format" means the file failed the schema check. */
+  failure?: OpenFailure;
 }
 
 interface JobContextValue {
@@ -220,9 +222,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
 
   const openFiles = useCallback(
     async (files: File[]): Promise<OpenOutcome> => {
-      const jsons = files.filter(isJson);
-      const pdfs = files.filter(isPdf);
-      const others = files.filter((f) => !isJson(f) && !isPdf(f));
+      const { jsons, pdfs, others } = sortPicked(files);
       const notes: string[] = [];
       if (others.length) notes.push(`Skipped ${others.map((f) => f.name).join(', ')} because it is not a result file or a PDF.`);
       if (jsons.length === 0) {
@@ -230,12 +230,12 @@ export function JobProvider({ children }: { children: ReactNode }) {
           const names = await addPdfs(pdfs);
           return { ok: true, problems: [], notes: [...notes, ...names] };
         }
-        return { ok: false, problems: ['Please pick the result.json file for the job (and its drawing PDFs).'], notes };
+        return { ok: false, problems: [NO_JSON_MESSAGE], notes, failure: 'no-json' };
       }
       if (jsons.length > 1) notes.push(`More than one result file was picked. Opened ${jsons[0].name}.`);
       const text = await jsons[0].text();
       const checked = checkResultText(text);
-      if (!checked.ok) return { ok: false, problems: checked.problems, notes };
+      if (!checked.ok) return { ok: false, problems: checked.problems, notes, failure: checked.reason === 'schema' ? 'format' : 'error' };
       const r = checked.result;
       const sameRun = result && result.job.id === r.job.id && result.run.id === r.run.id;
       const keep = sameRun ? pdfFiles : {};
