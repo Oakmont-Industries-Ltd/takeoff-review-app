@@ -3,9 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useJob } from '../store';
 import { carriedTotals, safeFileName, sortLinesByScope, takeoffRows } from '../lib/exports';
 import { downloadXlsx } from '../lib/excel';
-import { LINE_STATUS_LABEL, scopeLabel } from '../lib/labels';
+import { LINE_STATUS_LABEL, plainWords, scopeLabel } from '../lib/labels';
+import { FlagIcon } from '../components/Icons';
 import { FlagPanel } from '../components/FlagPanel';
 import type { TakeoffLine } from '../types';
+
+function lineMeta(l: TakeoffLine): string {
+  return [plainWords(l.category), LINE_STATUS_LABEL[l.status] ?? plainWords(l.status)].filter(Boolean).join(', ');
+}
 
 function formatTotals(t: Record<string, number>): string {
   const parts = Object.entries(t).map(([unit, q]) => `${Number(q.toFixed(2))} ${unit}`);
@@ -45,59 +50,75 @@ export function TakeoffPage() {
   return (
     <div className={`takeoff-layout${selection.flagId ? ' has-panel' : ''}`}>
       <div className="page-pad takeoff-main">
-        <div className="toolbar">
+        <div className="page-head">
           <h1>Takeoff</h1>
+          <span className="legend">
+            <span>
+              <span className="legend-chip line-by_others" aria-hidden="true" />
+              By others
+            </span>
+            <span>
+              <span className="legend-chip line-scope_tbc" aria-hidden="true" />
+              To be confirmed
+            </span>
+          </span>
+          <span className="spacer" />
           <button className="primary" onClick={exportExcel} disabled={busy}>
             {busy ? 'Building…' : 'Export to Excel'}
           </button>
-          <span className="legend">
-            <span className="line-by_others legend-chip">By others</span>
-            <span className="line-scope_tbc legend-chip">Scope to be confirmed</span>
-          </span>
         </div>
-        {groups.length === 0 && <p className="muted">This run has no takeoff lines.</p>}
+        <p className="page-intro">Totals count carried lines only. Lines by others and lines to be confirmed are left out.</p>
+        {groups.length === 0 && <p className="muted">This run has no takeoff lines. Check the flags instead, or ask whoever runs the takeoff agents.</p>}
         {groups.map(([scope, lines]) => (
           <section key={scope} className="scope-group">
-            <h2>
-              {scopeLabel(scope)} <span className="muted small">{lines.length} lines</span>
-            </h2>
-            <p className="total">
-              Total carried: <strong>{formatTotals(carriedTotals(lines))}</strong>
-              <span className="muted small"> (by others and scope to be confirmed lines are left out)</span>
-            </p>
+            <div className="scope-head">
+              <h2>{scopeLabel(scope)}</h2>
+              <span className="muted small tnum">
+                {lines.length} line{lines.length === 1 ? '' : 's'}
+              </span>
+              <p className="total">
+                Total carried <strong>{formatTotals(carriedTotals(lines))}</strong>
+              </p>
+            </div>
             <div className="table-scroll">
-              <table className="takeoff-table">
+              <table className="data-table takeoff-table">
+                <colgroup>
+                  <col className="col-item" />
+                  <col className="col-size" />
+                  <col className="col-rating" />
+                  <col className="col-qty" />
+                  <col className="col-open" />
+                  <col className="col-sheet" />
+                  <col className="col-flags" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>Item</th>
-                    <th>Category</th>
                     <th>Size</th>
                     <th>Rating</th>
                     <th className="num">Quantity</th>
-                    <th>Unit</th>
-                    <th>Status</th>
                     <th>Openings</th>
-                    <th>Source sheet</th>
-                    <th aria-label="Flags" />
+                    <th>Sheet</th>
+                    <th>Flags</th>
                   </tr>
                 </thead>
                 <tbody>
                   {lines.map((l) => (
                     <tr key={l.id} className={`line-${l.status}`}>
-                      <td>{l.item}</td>
-                      <td>{l.category ?? ''}</td>
-                      <td>{l.size ?? ''}</td>
-                      <td>{l.rating ?? ''}</td>
-                      <td className="num">{l.quantity}</td>
-                      <td>{l.unit}</td>
-                      <td>{LINE_STATUS_LABEL[l.status]}</td>
-                      <td className="openings-cell" title={(l.openings ?? []).join(', ')}>
-                        {(l.openings ?? []).join(', ')}
+                      <td title={`${l.item}\n${lineMeta(l)}`}>
+                        <span className="flag-title">{l.item}</span>
+                        <span className="flag-meta">{lineMeta(l)}</span>
                       </td>
+                      <td title={l.size ?? ''}>{l.size ?? ''}</td>
+                      <td title={l.rating ?? ''}>{l.rating ?? ''}</td>
+                      <td className="num">
+                        {l.quantity} {l.unit}
+                      </td>
+                      <td title={(l.openings ?? []).join(', ')}>{(l.openings ?? []).join(', ')}</td>
                       <td>
                         {l.source && (
                           <button
-                            className="link"
+                            className="link source-link"
                             title="Open this page of the drawing"
                             onClick={() => {
                               showPage(l.source!.document_id, l.source!.page);
@@ -114,11 +135,13 @@ export function TakeoffPage() {
                           return (
                             <button
                               key={id}
-                              className="flag-icon"
+                              className="flag-link"
                               title={f ? `Flag ${f.number}: ${f.title}` : `Flag ${id}`}
+                              aria-label={f ? `Open flag ${f.number}` : `Open flag ${id}`}
                               onClick={() => selectFlag(id, { focus: false })}
                             >
-                              ⚑{f ? f.number : id}
+                              <FlagIcon size={12} />
+                              {f ? f.number : id}
                             </button>
                           );
                         })}

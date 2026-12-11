@@ -28,18 +28,20 @@ Good to know:
 
 ## The Home page
 
-- **Job details**: client, drawing set, run date, kit version and model. If there is a **View trace** link, it opens the technical record of the run.
-- **Flags by severity** and **Flags by status**: the counts include your triage changes.
+- **Job details**: client, drawing set, run date, kit version and model. If there is a **View trace** link, it opens the technical record of the run. **Review flags** takes you to the flag list.
+- **Open another job** sits at the bottom. You can also drag files onto it. **Close this job** is there too.
+- **Flags**: counts by severity and by status. The counts include your triage changes.
 - **Accuracy**: when the run was tested against an answer key, each scope has one row. It shows the item match, the quantity match, the rule-adjusted match when there is one, the differences the agent flagged and the ones it missed. "Not scored" means the run has no score of that kind for that scope. Hover over a scope to see which answer key was used. If the run was not tested, it says "Not tested against an answer key."
 
 ## Flags
 
-The **Flags** page lists every flag: number, severity, category, scope, status and title.
+The **Flags** page lists every flag: number, severity, title, status, and the scope and category under the title.
 
 - Severity colours: **high is red**, **medium is orange**, **low is grey**.
 - Use the boxes at the top to filter by severity, category, scope or status. Type in the search box to search the title and detail.
-- Click a flag to open its panel on the right. The panel has the detail, the suggested RFI with a **Copy** button, the openings and the locations (sheet number, a short sheet title and the label). Hover over a location to see the full sheet title.
-- A flag tagged **no position** has no box on the drawing. You can still read it and triage it.
+- Click a flag to open its panel on the right. The panel has the detail, the suggested RFI with a **Copy RFI text** button, the openings and the locations (sheet number, a short sheet title and the label). Hover over a location to see the full sheet title.
+- A flag tagged **No position** has no box on the drawing. You can still read it and triage it.
+- Use the Up and Down arrow keys to move through the list. Press Esc to close the flag panel.
 
 ## The drawing
 
@@ -47,16 +49,16 @@ On a wide screen the drawing shows next to the flag list. On a small screen, cli
 
 - Clicking a flag opens the drawing on that page, zooms to the box and makes it flash.
 - When a flag has several locations, the panel shows "1 of 3". Use **Next** and **Back** to step through them.
-- Each box has the flag number on its corner and is coloured by severity. Click a box to open that flag.
+- Each box is blue with the flag number on its corner. The selected flag has a thicker box with a yellow fill. Click a box to open that flag. Severity shows on the badge in the panel.
 - When boxes sit on top of each other, a click shows a small list of the flags there. Click the one you want.
-- Use the sheet list at the top to jump to a sheet. Long sheet titles are cut short. Hover to see the full title. Use **+** and **−** to zoom, and **Fit to width** to see the whole width again.
+- Use the sheet list at the top to jump to a sheet. Long sheet titles are cut short. Hover to see the full title. Use the zoom in and zoom out buttons (the magnifying glasses) to zoom, and **Fit to width** to see the whole width again.
 - Drag the drawing with the mouse to move around.
 
 ## The triage board
 
 The **Triage board** has four columns: **Open**, **Answered by PM**, **RFI sent** and **Resolved**.
 
-- Drag a card to another column to change its status. You can also use the **Move to** list on the card.
+- Drag a card to another column to change its status. You can also use the **Move to** list on the card. It is grey until you point at the card.
 - When you move a card to **Answered by PM**, the site asks for your answer. Your answer shows in the flag panel.
 - **Show on drawing** on a card opens the drawing at that flag.
 - The same filters as the flag list are at the top.
@@ -76,8 +78,8 @@ The browser can lose saved data, for example when someone clears the browser his
 
 The **Takeoff** page lists the takeoff lines grouped by scope, with a carried total for each scope.
 
-- Grey lines are **by others**. Yellow lines are **scope to be confirmed**. Totals count carried lines only.
-- A red flag mark (for example ⚑12) means the line has a flag. Click it to open the flag.
+- Grey lines are **By others**. Yellow lines are **To be confirmed**. Totals count carried lines only.
+- A blue flag mark with a number in the **Flags** column means the line has a flag. Click it to open the flag.
 - Click the source sheet to open the drawing on that page.
 - **Export to Excel** downloads the whole takeoff as an .xlsx file.
 
@@ -85,7 +87,7 @@ The **Takeoff** page lists the takeoff lines grouped by scope, with a carried to
 
 1. Open the **RFI log** page. It lists the flags that have a suggested RFI and are not resolved.
 2. Tick the ones you want to send.
-3. Click **Build RFI log**. An Excel file downloads with these columns: RFI number (blank, for you to fill in), flag number, sheet number, openings, question and status.
+3. Click **Build RFI log**. It shows how many flags are ticked. An Excel file downloads with these columns: RFI number (blank, for you to fill in), flag number, sheet number, openings, question and status.
 4. The site then asks "Mark these as RFI sent?" Click **Yes** to move them to **RFI sent** on the triage board, or **No** to leave them.
 
 ## If something looks wrong

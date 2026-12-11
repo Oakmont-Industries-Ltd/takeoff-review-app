@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useJob } from '../store';
 import { CATEGORY_LABEL, scopeLabel } from '../lib/labels';
 import { NoPositionTag, SeverityBadge, StatusBadge } from './Badges';
 import { hasPosition } from '../lib/filters';
 import { findSheet, sheetLabel } from '../lib/sheets';
+import { CloseIcon } from './Icons';
 
 /** Detail for the selected flag. Shows on the flags, drawing, triage and takeoff pages. */
 export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
@@ -12,6 +13,21 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const flag = selection.flagId ? flagById.get(selection.flagId) : undefined;
+
+  // Esc closes the panel, unless a dialog or the list of overlapping boxes is open.
+  useEffect(() => {
+    if (!flag) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('.modal-back, .box-picker')) return;
+      const t = e.target as HTMLElement | null;
+      if (t && t.closest('input, select, textarea')) return;
+      selectFlag(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [flag, selectFlag]);
+
   if (!flag || !result) return null;
   const locs = flag.locations ?? [];
   const idx = Math.min(selection.locIndex, Math.max(locs.length - 1, 0));
@@ -43,15 +59,18 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
   return (
     <aside className="panel" aria-label={`Flag ${flag.number}`}>
       <div className="panel-head">
-        <h2>
-          Flag {flag.number} <SeverityBadge severity={flag.severity} />
-        </h2>
-        <button className="close" onClick={() => selectFlag(null)} title="Close">
-          ×
+        <h2 className="panel-title">{flag.title}</h2>
+        <button className="quiet icon-btn close" onClick={() => selectFlag(null)} title="Close (Esc)" aria-label="Close the flag panel">
+          <CloseIcon />
         </button>
       </div>
-      <p className="panel-title">{flag.title}</p>
       <dl className="panel-facts">
+        <dt>Flag</dt>
+        <dd className="tnum">{flag.number}</dd>
+        <dt>Severity</dt>
+        <dd>
+          <SeverityBadge severity={flag.severity} />
+        </dd>
         <dt>Status</dt>
         <dd>
           <StatusBadge status={flag.status} />
@@ -60,8 +79,6 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
         <dd>{CATEGORY_LABEL[flag.category]}</dd>
         <dt>Scope</dt>
         <dd>{scopeLabel(flag.scope)}</dd>
-        <dt>Flag id</dt>
-        <dd>{flag.id}</dd>
       </dl>
 
       {locs.length > 0 && (
@@ -69,7 +86,7 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
           <button disabled={idx <= 0} onClick={() => goTo(idx - 1)}>
             Back
           </button>
-          <span>
+          <span className="of">
             {idx + 1} of {locs.length}
           </span>
           <button disabled={idx >= locs.length - 1} onClick={() => goTo(idx + 1)}>
@@ -106,7 +123,7 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
         <section>
           <h3>Suggested RFI</h3>
           <p className="prewrap rfi">{flag.suggested_rfi}</p>
-          <button onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
+          <button onClick={copy}>{copied ? 'Copied' : 'Copy RFI text'}</button>
         </section>
       )}
 
@@ -134,7 +151,7 @@ export function FlagPanel({ showDrawingLink }: { showDrawingLink: boolean }) {
                 })()}
                 {l.label ? ` ${l.label}` : ''}
                 {!l.bbox && <NoPositionTag />}
-                {result.documents.length > 1 && <span className="muted small"> in {docTitle(l.document_id)}</span>}
+                {result.documents.length > 1 && <span className="loc-doc">{docTitle(l.document_id)}</span>}
               </li>
             ))}
           </ol>

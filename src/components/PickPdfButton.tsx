@@ -2,12 +2,12 @@ import { useRef } from 'react';
 import { useJob } from '../store';
 
 /** Lets Mike pick the PDF for one drawing file in the job. */
-export function PickPdfButton({ docId, label = 'Pick the PDF' }: { docId: string; label?: string }) {
+export function PickPdfButton({ docId, label = 'Pick the PDF', primary = false }: { docId: string; label?: string; primary?: boolean }) {
   const { assignPdf } = useJob();
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button className="primary" onClick={() => input.current?.click()}>
+      <button className={primary ? 'primary' : undefined} onClick={() => input.current?.click()}>
         {label}
       </button>
       <input

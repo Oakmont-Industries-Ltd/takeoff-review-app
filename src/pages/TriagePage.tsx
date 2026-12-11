@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useJob } from '../store';
 import { filterFlags } from '../lib/filters';
-import { SEVERITY_COLOR, STATUSES, STATUS_LABEL, scopeLabel } from '../lib/labels';
+import { STATUSES, STATUS_LABEL, scopeLabel } from '../lib/labels';
 import { FlagFilters } from '../components/FlagFilters';
 import { SeverityBadge } from '../components/Badges';
 import { FlagPanel } from '../components/FlagPanel';
@@ -36,10 +36,19 @@ export function TriagePage() {
     <div className={`triage-layout${selection.flagId ? ' has-panel' : ''}`}>
       <div className="triage-main">
         <div className="toolbar">
-          <button onClick={exportChanges} disabled={changeCount === 0}>
+          <h1>Triage board</h1>
+          <span className="muted">
+            {changeCount === 0
+              ? 'No changes yet. Drag a card to another column to change its status.'
+              : `${changeCount} flag${changeCount === 1 ? '' : 's'} changed on this computer. The result file is never changed.`}
+          </span>
+          {message && <span className="notice-inline">{message}</span>}
+          <button className="quiet" onClick={() => importInput.current?.click()}>
+            Import changes
+          </button>
+          <button className="primary" onClick={exportChanges} disabled={changeCount === 0}>
             Export changes
           </button>
-          <button onClick={() => importInput.current?.click()}>Import changes</button>
           <input
             ref={importInput}
             type="file"
@@ -51,10 +60,6 @@ export function TriagePage() {
               if (f) setMessage(await importChanges(f));
             }}
           />
-          <span className="muted small">
-            {changeCount} flag{changeCount === 1 ? '' : 's'} changed on this computer. The result file is never changed.
-          </span>
-          {message && <span className="notice-inline">{message}</span>}
         </div>
         <FlagFilters shown={shown.length} total={liveFlags.length} />
         <div className="board">
@@ -75,12 +80,20 @@ export function TriagePage() {
                   {STATUS_LABEL[status]} <span className="count">{cards.length}</span>
                 </h2>
                 <div className="cards">
+                  {cards.length === 0 && <p className="column-empty">No flags here. Drag a card here to move it.</p>}
                   {cards.map((f) => (
                     <div
                       key={f.id}
                       className={`card-flag${f.id === selection.flagId ? ' selected' : ''}`}
-                      style={{ borderLeftColor: SEVERITY_COLOR[f.severity] }}
                       draggable
+                      tabIndex={0}
+                      aria-label={`Flag ${f.number}: ${f.title}`}
+                      onKeyDown={(e) => {
+                        if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+                          e.preventDefault();
+                          selectFlag(f.id, { focus: false });
+                        }
+                      }}
                       onDragStart={(e) => {
                         e.dataTransfer.setData('text/plain', f.id);
                         e.dataTransfer.effectAllowed = 'move';
@@ -89,9 +102,11 @@ export function TriagePage() {
                     >
                       <div className="card-top">
                         <strong>{f.number}</strong> <SeverityBadge severity={f.severity} />
-                        <span className="muted small">{scopeLabel(f.scope)}</span>
                       </div>
-                      <div className="card-title">{f.title}</div>
+                      <div className="card-title" title={f.title}>
+                        {f.title}
+                      </div>
+                      <div className="card-scope">{scopeLabel(f.scope)}</div>
                       <div className="card-actions" onClick={(e) => e.stopPropagation()}>
                         {(f.locations ?? []).length > 0 && (
                           <button
@@ -104,7 +119,7 @@ export function TriagePage() {
                           </button>
                         )}
                         <select
-                          aria-label="Move to"
+                          aria-label={`Move flag ${f.number} to`}
                           value=""
                           onChange={(e) => e.target.value && requestMove(f, e.target.value as FlagStatus)}
                         >

@@ -26,11 +26,6 @@ export const SCOPE_LABEL: Record<Scope, string> = {
 
 export const SEVERITIES: Severity[] = ['high', 'medium', 'low'];
 export const SEVERITY_LABEL: Record<Severity, string> = { high: 'High', medium: 'Medium', low: 'Low' };
-export const SEVERITY_COLOR: Record<Severity, string> = {
-  high: '#d32f2f',
-  medium: '#ef6c00',
-  low: '#757575',
-};
 
 export const CATEGORIES: FlagCategory[] = [
   'discrepancy',
@@ -62,9 +57,17 @@ export const STATUS_LABEL: Record<FlagStatus, string> = {
 export const LINE_STATUS_LABEL: Record<LineStatus, string> = {
   carried: 'Carried',
   by_others: 'By others',
-  scope_tbc: 'Scope to be confirmed',
+  scope_tbc: 'To be confirmed',
 };
 
+/** Turns a code word like "scope_tbc" or "door" into plain words in sentence case. */
+export function plainWords(code: string | undefined | null): string {
+  const t = String(code ?? '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  const words = t.replace(/\btbc\b/gi, 'to be confirmed').replace(/\bpm\b/gi, 'PM').replace(/\brfi\b/gi, 'RFI');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function scopeLabel(s: string): string {
-  return (SCOPE_LABEL as Record<string, string>)[s] ?? s;
+  return (SCOPE_LABEL as Record<string, string>)[s] ?? plainWords(s);
 }

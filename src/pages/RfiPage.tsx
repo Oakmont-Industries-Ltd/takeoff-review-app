@@ -32,65 +32,84 @@ export function RfiPage() {
 
   return (
     <div className="page-pad">
-      <div className="toolbar">
+      <div className="page-head">
         <h1>RFI log</h1>
-        <button className="primary" disabled={chosen.length === 0} onClick={build}>
-          Build RFI log ({chosen.length})
-        </button>
         {message && <span className="notice-inline">{message}</span>}
+        <span className="spacer" />
+        {chosen.length === 0 && candidates.length > 0 && <span className="action-hint">Tick the flags to send first.</span>}
+        <button className="primary" disabled={chosen.length === 0} onClick={build}>
+          {chosen.length === 0 ? 'Build RFI log' : `Build RFI log with ${chosen.length} flag${chosen.length === 1 ? '' : 's'}`}
+        </button>
       </div>
-      <p className="muted">
+      <p className="page-intro">
         These flags have a suggested RFI and are not resolved. Tick the ones to send, then build the log. The RFI number column is left
         blank for you to fill in.
       </p>
-      <table className="rfi-table">
-        <thead>
-          <tr>
-            <th>
-              <input
-                type="checkbox"
-                aria-label="Tick all"
-                checked={allTicked}
-                onChange={() => setTicked(allTicked ? new Set() : new Set(candidates.map((f) => f.id)))}
-              />
-            </th>
-            <th>No.</th>
-            <th>Severity</th>
-            <th>Sheet</th>
-            <th>Openings</th>
-            <th>Question</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {candidates.map((f) => (
-            <tr key={f.id} onClick={() => toggle(f.id)} className={ticked.has(f.id) ? 'selected' : ''}>
-              <td>
-                <input type="checkbox" checked={ticked.has(f.id)} onChange={() => toggle(f.id)} onClick={(e) => e.stopPropagation()} />
-              </td>
-              <td className="num">{f.number}</td>
-              <td>
-                <SeverityBadge severity={f.severity} />
-              </td>
-              <td>{sheetNumbersOf(f)}</td>
-              <td className="openings-cell" title={(f.openings ?? []).join(', ')}>
-                {(f.openings ?? []).join(', ')}
-              </td>
-              <td>{f.suggested_rfi}</td>
-              <td>
-                <StatusBadge status={f.status} />
-              </td>
-            </tr>
-          ))}
-          {candidates.length === 0 && (
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        <table className="data-table rfi-table">
+          <colgroup>
+            <col className="check" />
+            <col className="col-no" />
+            <col className="col-sev" />
+            <col className="col-sheet" />
+            <col className="col-open" />
+            <col />
+            <col className="col-status" />
+          </colgroup>
+          <thead>
             <tr>
-              <td colSpan={7} className="muted">
-                No open flags have a suggested RFI.
-              </td>
+              <th className="check">
+                <input
+                  type="checkbox"
+                  aria-label="Tick all"
+                  checked={allTicked}
+                  onChange={() => setTicked(allTicked ? new Set() : new Set(candidates.map((f) => f.id)))}
+                />
+              </th>
+              <th className="num">No.</th>
+              <th>Severity</th>
+              <th>Sheet</th>
+              <th>Openings</th>
+              <th>Question</th>
+              <th>Status</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {candidates.map((f) => (
+              <tr key={f.id} onClick={() => toggle(f.id)} className={`clickable${ticked.has(f.id) ? ' selected' : ''}`}>
+                <td className="check">
+                  <input
+                    type="checkbox"
+                    aria-label={`Include flag ${f.number}`}
+                    checked={ticked.has(f.id)}
+                    onChange={() => toggle(f.id)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </td>
+                <td className="num">{f.number}</td>
+                <td>
+                  <SeverityBadge severity={f.severity} />
+                </td>
+                <td title={sheetNumbersOf(f)}>{sheetNumbersOf(f)}</td>
+                <td title={(f.openings ?? []).join(', ')}>{(f.openings ?? []).join(', ')}</td>
+                <td className="clamp" title={f.suggested_rfi}>
+                  <span>{f.suggested_rfi}</span>
+                </td>
+                <td>
+                  <StatusBadge status={f.status} />
+                </td>
+              </tr>
+            ))}
+            {candidates.length === 0 && (
+              <tr>
+                <td colSpan={7} className="muted wrap">
+                  No open flags have a suggested RFI, so there is nothing to send. Check the triage board for flags you moved.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
       {askMark && (
         <div className="modal-back" role="dialog" aria-modal="true">

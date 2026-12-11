@@ -54,6 +54,8 @@ Other commands:
 | `src/lib/exports.ts` | Rows for the takeoff Excel and the RFI log |
 | `src/lib/runinfo.ts` | Run panel text. Leaves out blank fields. Turns the scores list into one row per scope, whether a file gives one score per scope or one per scope and basis |
 | `src/lib/sheets.ts` | Sheet labels: sheet number plus the title cut to about 40 characters |
+| `src/components/Icons.tsx` | The only icons: flag, close, zoom in and zoom out |
+| `scripts/screenshots.mjs` | Screenshots of every page plus an axe check (developer tool) |
 | `src/lib/files.ts` | Matches picked PDFs to drawing files, and the messages for when a job can't be opened |
 | `src/lib/idb.ts` | Keeps the last job and its PDFs in IndexedDB |
 | `src/store.tsx` | App state |
@@ -65,7 +67,7 @@ The result file is never changed. Triage changes are kept separately and applied
 
 ## Tests
 
-`npm test` covers bbox scaling, schema error messages, triage save, export and import, and the Excel and RFI export rows. Tests use only the invented demo job.
+`npm test` covers bbox scaling, schema error messages, triage save, export and import, the Excel and RFI export rows, the run panel text, sheet labels, and a check that no long dash or emoji is in any UI text. Tests use only invented data.
 
 To check box positions on a real job by eye:
 
@@ -88,7 +90,7 @@ How the contract gets here:
 - `npm run sync-contract` copies the schema into `src/contract/` with only the `description` text removed. The validation rules stay exactly the same. A test checks this whenever `./contract/` is present.
 - When the contract changes: copy the new contract into `./contract/`, run `npm run sync-contract`, update `src/types.ts` to match, then run the tests and the build.
 
-There is a pending proposal in the contract (`CHANGE_PROPOSAL.md`) to add an "option" status for takeoff lines. It is not agreed. Until it is, option lines come as `scope_tbc` with an extra `option: true` field, and this site shows them as "Scope to be confirmed".
+There is a pending proposal in the contract (`CHANGE_PROPOSAL.md`) to add an "option" status for takeoff lines. It is not agreed. Until it is, option lines come as `scope_tbc` with an extra `option: true` field, and this site shows them as "To be confirmed".
 
 ## Deploying
 
@@ -117,3 +119,17 @@ It fails on any PDF other than the demo, any .xlsx, any `result*.json`, or any j
 - Keep it static and simple. No backend, no outside scripts or fonts, no tracking.
 - Everything the PM sees uses plain words. No semicolons or long dashes in the PM's docs or on screen.
 - Never put real job data in the repo, the tests or the demo.
+
+## Design rules
+
+The look is set in one file, `src/styles.css`. Keep to its variables.
+
+- Font: the system font stack only. Sizes: 12 px (badges, footer), 13 px (table detail), 14 px (body), 16 px (panel titles), 20 px (page titles). Nothing under 12 px.
+- Spacing: 4, 8, 12, 16, 24 and 32 px only (`--s1` to `--s6`).
+- Colour: greys, white and one accent blue. Severity colours appear only in the severity badges. Flag boxes on the drawing all use one marker colour.
+- Every table row on a page has the same height. Long text is cut with "…" and shown in full on hover.
+- One primary (blue) button per page. Rare or destructive actions use the quiet style.
+- Icons: only flag, close and zoom, as inline SVGs in `src/components/Icons.tsx`. No icon library.
+- No motion, except the flash on a selected box. No dark mode.
+- `npm test` fails if an em dash, en dash or emoji appears in the app, the demo job or the docs.
+- To check the look and contrast: start `npm run dev`, then run `node scripts/screenshots.mjs /tmp/design/now`. It saves screenshots of every page with the test job and runs an axe accessibility check (results in `axe.json`).

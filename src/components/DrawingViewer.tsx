@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useJob } from '../store';
 import { bboxToCss, boxesAtPoint, zoomForBox } from '../lib/bbox';
-import { SEVERITY_COLOR } from '../lib/labels';
+import { SeverityBadge } from './Badges';
+import { ZoomInIcon, ZoomOutIcon } from './Icons';
 import { sheetLabel } from '../lib/sheets';
 import type { PDFDocumentProxy, PDFPageProxy } from '../lib/pdf';
 import type { BBox, Severity } from '../types';
@@ -64,7 +65,7 @@ export function DrawingViewer() {
     let alive = true;
     getPdf(docId)
       ?.then((d) => alive && setPdf(d))
-      .catch(() => alive && setPdfError('This PDF could not be opened. It may be damaged, or it may be the wrong file.'));
+      .catch(() => alive && setPdfError('This PDF could not be opened. It may be damaged or the wrong file. Pick it again on the Home page.'));
     return () => {
       alive = false;
     };
@@ -86,7 +87,7 @@ export function DrawingViewer() {
         setPageSize({ w: vp.width, h: vp.height });
         setPage(p);
       })
-      .catch(() => alive && setPdfError(`Page ${n} could not be read from this PDF.`));
+      .catch(() => alive && setPdfError(`Page ${n} could not be read from this PDF. Try another page, or pick the PDF again on the Home page.`));
     return () => {
       alive = false;
       loaded?.cleanup();
@@ -324,7 +325,7 @@ export function DrawingViewer() {
         </select>
         <span className="page-nav">
           <button disabled={!docId || view.page <= 1} onClick={() => docId && showPage(docId, view.page - 1)} title="Previous page">
-            ‹
+            Back
           </button>
           <span>
             Page {view.page} of {pageCount}
@@ -334,27 +335,32 @@ export function DrawingViewer() {
             onClick={() => docId && showPage(docId, view.page + 1)}
             title="Next page"
           >
-            ›
+            Next
           </button>
         </span>
         <span className="zoom">
-          <button onClick={() => changeZoom(zoom / ZOOM_STEP)} title="Zoom out">
-            −
+          <button className="icon-btn" onClick={() => changeZoom(zoom / ZOOM_STEP)} title="Zoom out" aria-label="Zoom out">
+            <ZoomOutIcon />
           </button>
           <span className="zoom-pct">{Math.round((zoom / fitZoom) * 100)}%</span>
-          <button onClick={() => changeZoom(zoom * ZOOM_STEP)} title="Zoom in">
-            +
+          <button className="icon-btn" onClick={() => changeZoom(zoom * ZOOM_STEP)} title="Zoom in" aria-label="Zoom in">
+            <ZoomInIcon />
           </button>
           <button onClick={() => changeZoom(null)}>Fit to width</button>
         </span>
       </div>
-      {!docId && <div className="viewer-empty">This job has no drawing files listed.</div>}
+      {!docId && (
+        <div className="viewer-empty">
+          <p>This job lists no drawing files, so there is nothing to show here.</p>
+          <p>The flags, takeoff and RFI log still work.</p>
+        </div>
+      )}
       {docId && !file && (
         <div className="viewer-empty">
           <p>
-            The drawing <strong>{docRef?.file.split('/').pop()}</strong> is not open yet.
+            The drawing <strong>{docRef?.file.split('/').pop()}</strong> is not open yet. Pick it from this computer to see the flag boxes.
           </p>
-          <PickPdfButton docId={docId} />
+          <PickPdfButton docId={docId} primary />
         </div>
       )}
       {pdfError && <div className="viewer-empty error">{pdfError}</div>}
@@ -387,13 +393,12 @@ export function DrawingViewer() {
                         top: css.top,
                         width: css.width,
                         height: css.height,
-                        borderColor: SEVERITY_COLOR[b.severity],
-                        color: SEVERITY_COLOR[b.severity],
                       }}
-                      title={`Flag ${b.number}`}
+                      title={`Flag ${b.number}: ${b.title}`}
+                      aria-label={`Flag ${b.number}`}
                       onClick={(e) => onBoxClick(e, b)}
                     >
-                      <span className="markup-num" style={{ background: SEVERITY_COLOR[b.severity] }}>
+                      <span className="markup-num">
                         {b.number}
                       </span>
                     </button>
@@ -403,7 +408,7 @@ export function DrawingViewer() {
               {picker && (
                 <div className="box-picker" role="dialog" aria-label="Flags here" style={{ left: picker.left, top: picker.top }}>
                   <div className="box-picker-head">
-                    <span>{picker.boxes.length} flags here</span>
+                    <span>{picker.boxes.length} flags here. Pick one.</span>
                     <button className="link" onClick={() => setPicker(null)} aria-label="Close">
                       Close
                     </button>
@@ -417,7 +422,8 @@ export function DrawingViewer() {
                             selectFlag(b.flagId, { locIndex: b.locIndex, focus: false });
                           }}
                         >
-                          <span className="dot" style={{ background: SEVERITY_COLOR[b.severity] }} /> <strong>Flag {b.number}</strong>{' '}
+                          <strong>Flag {b.number}</strong>
+                          <SeverityBadge severity={b.severity} />
                           <span className="box-picker-title">{b.title}</span>
                         </button>
                       </li>

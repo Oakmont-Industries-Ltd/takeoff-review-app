@@ -82,7 +82,7 @@ describe('schema check', () => {
       delete (d.run as Partial<typeof d.run>).kit_version;
       (d.sheets![0] as { page: number }).page = 0;
     });
-    for (const m of p) expect(m).not.toMatch(/[;—–]/);
+    for (const m of p) expect(m).not.toMatch(/[;\u2014\u2013]/);
   });
 });
 
