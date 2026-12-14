@@ -253,7 +253,7 @@ export function FlagPanel({ showDrawingLink, review }: { showDrawingLink: boolea
         <section>
           <h3>Suggested question for the architect</h3>
           <p className="prewrap rfi">{flag.suggested_rfi}</p>
-          <button onClick={copy}>{copied ? 'Copied' : 'Copy RFI text'}</button>
+          <button onClick={copy}>{copied ? 'Copied' : 'Copy question for the architect'}</button>
         </section>
       )}
 

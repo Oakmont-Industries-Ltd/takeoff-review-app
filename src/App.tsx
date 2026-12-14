@@ -32,6 +32,7 @@ function Header({ onHelp }: { onHelp: () => void }) {
   return (
     <header className="header">
       <Link to="/" className="brand">
+        <img className="brand-mark" src={`${import.meta.env.BASE_URL}oakmont-mark.svg`} alt="" width={15} height={17} />
         Oakmont Takeoff Review
       </Link>
       {result && (

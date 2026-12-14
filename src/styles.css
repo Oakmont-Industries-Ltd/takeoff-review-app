@@ -118,7 +118,8 @@ input[type='checkbox'] { width: 16px; height: 16px; margin: 0; accent-color: var
 /* App frame */
 .app { display: flex; flex-direction: column; height: 100vh; }
 .header { display: flex; align-items: center; gap: var(--s4); padding: 0 var(--s4); height: 48px; background: var(--header); color: #fff; flex: none; }
-.header .brand { color: #fff; font-weight: 650; text-decoration: none; }
+.header .brand { display: inline-flex; align-items: center; gap: var(--s2); color: #fff; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.header .brand-mark { display: block; flex: none; }
 .header .job-name { color: #c9d0d7; padding-left: var(--s4); border-left: 1px solid var(--header-line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header nav { display: flex; gap: 2px; margin-left: auto; }
 .header nav a { color: #d3d9df; text-decoration: none; padding: 6px var(--s2); border-radius: var(--radius); white-space: nowrap; }
