@@ -68,7 +68,7 @@ Maintaining
 
 ## Related systems
 
-The takeoff agents repo (`oakmont-takeoffs`) is private. The agents there write the result file that this site reads. The two repos share a contract that sets that file's format. This site reads schema version 0.1. See [The contract](docs/MAINTAINING.md#the-contract) for how the two stay in step.
+The takeoff agents repo (`Oakmont-Industries-Ltd/oakmont-takeoff-agents`) is private. The agents there write the result file that this site reads. The two repos share a contract that sets that file's format. This site reads schema version 0.1. See [The contract](docs/MAINTAINING.md#the-contract) for how the two stay in step.
 
 ## Deployment
 
