@@ -98,7 +98,7 @@ On **Takeoff**, **Export to Excel** downloads the whole takeoff as an .xlsx file
 - In Chrome and Edge, your work saves into the job folder as `review_progress.json` after every change. The top right says "Saved to job folder" with the time.
 - Next time you open the job folder, your progress loads by itself. This works on any computer that can see the folder.
 - After a refresh or the next day, the browser may ask again. Click **Allow saving to job folder** at the top right.
-- In other browsers, the top right has a **Download progress file** button. A yellow reminder shows when you have changes not yet downloaded.
+- In other browsers, the top right has a **Download progress file** button. A yellow reminder shows when you have changes not yet downloaded. Its close button (×) hides it until you close the browser tab.
 - Move the downloaded `review_progress.json` into the job folder. It loads by itself next time you open the folder.
 - Your work is also kept in this browser, so a refresh never loses it.
 - If you try to close or refresh the tab before your latest changes are saved, the browser asks you to confirm. **Close this job** on the Overview asks too.

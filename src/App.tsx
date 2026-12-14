@@ -5,6 +5,7 @@ import { Footer } from './components/Footer';
 import { HelpDialog, helpSeen } from './components/HelpDialog';
 import { SaveStatus } from './components/SaveStatus';
 import { canSaveToFolder } from './lib/folder';
+import { CloseIcon } from './components/Icons';
 import { HomePage } from './pages/HomePage';
 import { ReviewPage } from './pages/ReviewPage';
 import { FlagsPage } from './pages/FlagsPage';
@@ -113,10 +114,31 @@ function Shell() {
   );
 }
 
+/** Closing the reminder hides it until the browser tab is closed. */
+const REMINDER_CLOSED = 'oakmont-reminder-closed';
+function reminderClosed(): boolean {
+  try {
+    return sessionStorage.getItem(REMINDER_CLOSED) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /** In browsers that cannot save into the job folder, a reminder to download the progress file. */
 function SaveReminder() {
   const { result, unexported, save } = useJob();
+  const [closed, setClosed] = useState(reminderClosed);
   if (!result || !unexported || save.mode !== 'download') return null;
+  // A save error always shows. Only the standing reminder can be closed.
+  if (closed && !save.error) return null;
+  const close = () => {
+    try {
+      sessionStorage.setItem(REMINDER_CLOSED, '1');
+    } catch {
+      // Storage blocked: the reminder still closes for this page view.
+    }
+    setClosed(true);
+  };
   return (
     <div className="reminder" role="status">
       <span>
@@ -127,6 +149,16 @@ function SaveReminder() {
       Click{' '}
       <strong>Download progress file</strong> at the top right and put the file in the job folder. It loads by itself next time.
       </span>
+      {!save.error && (
+        <button
+          className="quiet icon-btn reminder-close"
+          onClick={close}
+          title="Hide until you close this tab"
+          aria-label="Hide this reminder until you close this tab"
+        >
+          <CloseIcon />
+        </button>
+      )}
     </div>
   );
 }

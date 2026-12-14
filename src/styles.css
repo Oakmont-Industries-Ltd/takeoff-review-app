@@ -126,6 +126,8 @@ input[type='checkbox'] { width: 16px; height: 16px; margin: 0; accent-color: var
 .header nav a:hover { background: var(--header-2); color: #fff; }
 .header nav a.active { background: var(--accent); color: #fff; font-weight: 600; box-shadow: inset 0 -2px 0 #fff; }
 .reminder { display: flex; align-items: center; gap: var(--s3); background: #fff7dc; border-bottom: 1px solid #ecd9a0; padding: var(--s2) var(--s4); color: #4d3b00; }
+.reminder > span { flex: 1; }
+.reminder .reminder-close { flex: none; color: inherit; }
 .main { flex: 1; min-height: 0; overflow: auto; }
 .footer { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s1) var(--s4); font-size: var(--fs-small); color: var(--text-3); border-top: 1px solid var(--line); background: var(--surface); flex: none; }
 .page-pad { padding: var(--s5); }
