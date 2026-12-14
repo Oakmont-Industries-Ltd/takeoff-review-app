@@ -2,7 +2,7 @@
 
 How the site works and how to change it safely, for the next developer.
 
-The PM's guides are the [README](../README.md) and [USING_THE_SITE.md](USING_THE_SITE.md).
+The PM's guide is [USING_THE_SITE.md](USING_THE_SITE.md). The [README](../README.md) is the map of the repo. How to make and ship a change is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## The one rule
 
@@ -159,28 +159,26 @@ Until then, option lines come as `scope_tbc` with an extra `option: true` field.
 
 ## Deploying
 
-The site is meant for GitHub Pages in Oakmont's GitHub group. It is not set up yet. To set it up:
+The site is live on GitHub Pages at https://oakmont-industries-ltd.github.io/takeoff-review-app/.
 
-1. Push this repo to the group.
-2. Build it.
+The workflow in [.github/workflows/deploy.yml](../.github/workflows/deploy.yml) runs on every push to `main`, and can also be started by hand from the Actions tab. It:
+
+1. Installs packages with `npm ci` on Node 22.
+2. Runs `npm test`. If a test fails, nothing is published.
+3. Builds with `VITE_BASE_PATH=/takeoff-review-app/`.
+4. Publishes `dist/` to GitHub Pages.
+
+The base path defaults to `./`, which works from any sub-path. The workflow sets a fixed one instead.
+
+The workflow does not run the leak check. Run it yourself before every push.
 
 ```
-npm ci && npm run build
+npm run build
 ```
-
-3. The base path defaults to `./`, which works from any sub-path. To set a fixed path instead, set `VITE_BASE_PATH` when building.
-
-```
-VITE_BASE_PATH=/takeoff-review/ npm run build
-```
-
-4. Run the leak check and make sure it passes.
 
 ```
 npm run leak-check
 ```
-
-5. Publish the `dist/` folder to GitHub Pages. One way is the official "Deploy static content to Pages" GitHub Action, building on each push to `main`.
 
 ## Leak check
 

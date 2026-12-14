@@ -2,9 +2,33 @@
 
 The full guide for Mike, or any PM, to every page and button of the takeoff review site.
 
-The short version is in the [README](../README.md). This guide adds the detail.
+Site: https://oakmont-industries-ltd.github.io/takeoff-review-app/
 
 Files you open stay on your computer. Nothing is uploaded. The site only reads the files you pick and saves your progress into the job folder.
+
+For what is in this repo, see the [README](../README.md).
+
+## The short version
+
+Open a job:
+
+1. Open the site link in Chrome or Edge.
+2. Click **Open job folder**.
+3. Pick the job's folder, the one that holds `result.json`.
+4. When the browser asks, let the site view the files and save changes.
+
+Review and send:
+
+1. Click **Start reviewing**.
+2. For each flag, click **Answered**, **Needs RFI**, **Done** or **Skip**. The next flag opens by itself.
+3. Open **RFIs** and click **Build RFI log**. The flags you marked Needs RFI are already ticked.
+4. Open **Takeoff** and click **Export to Excel**.
+
+Your work saves into the job folder as `review_progress.json` after every change. It loads by itself next time you open the folder.
+
+Keys while reviewing: J next, K back, A answered, R needs RFI, D done, S skip, Esc close.
+
+The rest of this guide adds the detail.
 
 ## Browsers
 
