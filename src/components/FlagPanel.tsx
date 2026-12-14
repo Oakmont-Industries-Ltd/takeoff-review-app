@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { closeFlagPanel } from '../lib/panel';
 import { useNavigate } from 'react-router-dom';
 import { useJob } from '../store';
 import { CATEGORY_LABEL, STATUS_LABEL, scopeLabel } from '../lib/labels';
@@ -73,8 +74,7 @@ export function FlagPanel({ showDrawingLink, review }: { showDrawingLink: boolea
         if (e.defaultPrevented || document.querySelector('.modal-back, .box-picker')) return;
         const t = e.target as HTMLElement | null;
         if (t && t.closest('input, select, textarea')) return;
-        if (review) review.onClose();
-        else selectFlag(null);
+        closeFlagPanel(selectFlag, review?.onClose);
         return;
       }
       if (shortcutBlocked(e)) return;
