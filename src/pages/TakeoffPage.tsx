@@ -23,6 +23,8 @@ export function TakeoffPage() {
   const wide = useWide();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [exported, setExported] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const groups = useMemo(() => {
     const map = new Map<string, TakeoffLine[]>();
@@ -37,13 +39,19 @@ export function TakeoffPage() {
 
   const exportExcel = async () => {
     setBusy(true);
+    setFailed(false);
+    setExported(null);
+    const fileName = `takeoff_${safeFileName(result.job.id)}_${safeFileName(result.run.id)}.xlsx`;
     try {
       await downloadXlsx(
-        `takeoff_${safeFileName(result.job.id)}_${safeFileName(result.run.id)}.xlsx`,
+        fileName,
         'Takeoff',
         takeoffRows(result),
         [26, 50, 12, 14, 12, 9, 6, 22, 30, 12, 10, 10],
       );
+      setExported(fileName);
+    } catch {
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -69,7 +77,21 @@ export function TakeoffPage() {
             {busy ? 'Building…' : 'Export to Excel'}
           </button>
         </div>
-        <p className="page-intro">Totals count carried lines only. Lines by others and lines to be confirmed are left out.</p>
+        {exported && (
+          <p className="done-line" role="status">
+            Downloaded {exported} to your Downloads folder. If a file with that name is already there, your browser adds a number to the new
+            one, so nothing is overwritten.
+          </p>
+        )}
+        {failed && (
+          <p className="problems" role="alert">
+            The Excel file could not be made. Try again. If it still fails, refresh the page. Your review work is safe.
+          </p>
+        )}
+        <p className="page-intro">
+          Totals count carried lines only. Lines by others and lines to be confirmed are left out. Export to Excel puts every line in the file,
+          with a column that says which kind it is.
+        </p>
         {groups.length === 0 && <p className="muted">This run has no takeoff lines. Check the flags instead, or ask whoever runs the takeoff agents.</p>}
         {groups.map(([scope, lines]) => (
           <section key={scope} className="scope-group">

@@ -18,6 +18,7 @@ export function RfiPage() {
   const [ticked, setTicked] = useState<Set<string>>(() => new Set(marked.map((f) => f.id)));
   const [built, setBuilt] = useState<{ fileName: string; moved: { id: string; previous: TriageChange | undefined }[] } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   if (!result) return null;
   const chosen = candidates.filter((f) => ticked.has(f.id));
@@ -34,6 +35,7 @@ export function RfiPage() {
   // Building the log downloads it and moves the flags on it to "RFI sent".
   const build = async () => {
     setBusy(true);
+    setFailed(false);
     try {
       const date = localDate();
       const fileName = `rfi-log_${safeFileName(result.job.id)}_${date}.xlsx`;
@@ -42,6 +44,8 @@ export function RfiPage() {
       moved.forEach((m) => moveFlag(m.id, 'rfi_sent'));
       setBuilt({ fileName, moved });
       setTicked(new Set());
+    } catch {
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -54,12 +58,17 @@ export function RfiPage() {
         <span className="spacer" />
         {chosen.length === 0 && candidates.length > 0 && <span className="action-hint">Tick the flags to send first.</span>}
         <button className="primary" disabled={chosen.length === 0 || busy} onClick={build}>
-          {chosen.length === 0 ? 'Build RFI log' : `Build RFI log with ${chosen.length} flag${chosen.length === 1 ? '' : 's'}`}
+          {busy ? 'Building…' : chosen.length === 0 ? 'Build RFI log' : `Build RFI log with ${chosen.length} flag${chosen.length === 1 ? '' : 's'}`}
         </button>
       </div>
+      {failed && (
+        <p className="problems" role="alert">
+          The Excel file could not be made. Try again. If it still fails, refresh the page. Your review work is safe. No flags were moved to RFI sent.
+        </p>
+      )}
       {built && (
         <p className="done-line" role="status">
-          Downloaded {built.fileName}.{' '}
+          Downloaded {built.fileName} to your Downloads folder.{' '}
           {built.moved.length > 0 && (
             <>
               {built.moved.length} flag{built.moved.length === 1 ? '' : 's'} moved to RFI sent.{' '}
@@ -79,6 +88,7 @@ export function RfiPage() {
         </p>
       )}
       <p className="page-intro">
+        An RFI (request for information) is a question to the architect.{' '}
         {marked.length > 0
           ? `The ${marked.length} flag${marked.length === 1 ? '' : 's'} you marked Needs RFI ${marked.length === 1 ? 'is' : 'are'} ticked. `
           : 'Flags you mark Needs RFI while reviewing are ticked here for you. '}

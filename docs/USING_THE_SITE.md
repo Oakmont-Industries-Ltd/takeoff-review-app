@@ -85,13 +85,13 @@ After each button, the next open flag opens by itself. The top of the panel show
 
 ## Sending RFIs and exporting the takeoff
 
-On **RFIs**, the flags you marked Needs RFI are already ticked. Tick any others you want to add.
+An RFI (request for information) is a question to the architect. On **RFIs**, the flags you marked Needs RFI are already ticked. Tick any others you want to add.
 
 **Build RFI log** downloads an Excel file with these columns: RFI number, flag number, sheet number, openings, question and status. The RFI number is left blank for you to fill in.
 
 The flags on the log move to **RFI sent**. Click **Undo** if you built it too soon.
 
-On **Takeoff**, **Export to Excel** downloads the whole takeoff as an .xlsx file.
+On **Takeoff**, **Export to Excel** downloads the whole takeoff as an .xlsx file. A line under the page title says the file name. Both files go to your Downloads folder. If a file with the same name is already there, the browser adds a number to the new one, so nothing is overwritten.
 
 ## How your work is saved
 
@@ -101,11 +101,12 @@ On **Takeoff**, **Export to Excel** downloads the whole takeoff as an .xlsx file
 - In other browsers, the top right has a **Download progress file** button. A yellow reminder shows when you have changes not yet downloaded.
 - Move the downloaded `review_progress.json` into the job folder. It loads by itself next time you open the folder.
 - Your work is also kept in this browser, so a refresh never loses it.
+- If you try to close or refresh the tab before your latest changes are saved, the browser asks you to confirm. **Close this job** on the Overview asks too.
 - The result file itself is never changed.
 
 ## The other pages
 
-- **Flags** lists every flag, with the drawing beside it. Filter by severity, category, scope or status, or search the title and detail. Click a flag to open its panel.
+- **Flags** lists every flag, with the drawing beside it. Filter by severity, kind of issue, scope or status, or search the title and detail. Click a flag to open its panel.
 - The flag panel on every page has the same buttons. **Back to Open** takes the place of Skip. On the Flags page, move through the list with the Up and Down arrow keys, or J and K.
 - **Drawings** shows the drawing on its own. Pick a sheet from the list at the top, or step through pages with the arrows. Click a flag box to open that flag.
 - **Status board** shows every flag as a card in five columns: **Open**, **Answered**, **Needs RFI**, **RFI sent** and **Done**. Drag a card to another column, or use the **Move to** list on the card.

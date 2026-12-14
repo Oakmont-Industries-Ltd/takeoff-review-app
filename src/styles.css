@@ -19,7 +19,7 @@
   --fs-panel: 16px; /* panel and card titles */
   --fs-page: 20px; /* page titles */
 
-  /* Neutral greys, white and one accent. All text pairs pass WCAG AA. */
+  /* Neutral greys, white and one accent: Oakmont blue. All text pairs pass WCAG AA. */
   --bg: #f3f4f6;
   --surface: #ffffff;
   --surface-2: #f7f8f9;
@@ -28,11 +28,13 @@
   --text: #1c2228;
   --text-2: #4a535c;
   --text-3: #5b656f;
-  --accent: #1f4f99;
-  --accent-hover: #173c75;
-  --accent-soft: #e7eef8;
-  --accent-line: #9fb7da;
-  --header: #1c2228;
+  --accent: #37649b; /* Oakmont blue */
+  --accent-hover: #2b4f7b;
+  --accent-soft: #eaf0f7;
+  --accent-line: #a5bad6;
+  --header: #17263a; /* Oakmont dark navy */
+  --header-2: #24384f; /* raised controls on the header */
+  --header-line: #3c5270;
 
   /* Severity badges: high red, medium amber, low grey */
   --high-bg: #fde8e6;
@@ -117,11 +119,11 @@ input[type='checkbox'] { width: 16px; height: 16px; margin: 0; accent-color: var
 .app { display: flex; flex-direction: column; height: 100vh; }
 .header { display: flex; align-items: center; gap: var(--s4); padding: 0 var(--s4); height: 48px; background: var(--header); color: #fff; flex: none; }
 .header .brand { color: #fff; font-weight: 650; text-decoration: none; }
-.header .job-name { color: #c9d0d7; padding-left: var(--s4); border-left: 1px solid #3a434c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header .job-name { color: #c9d0d7; padding-left: var(--s4); border-left: 1px solid var(--header-line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header nav { display: flex; gap: 2px; margin-left: auto; }
 .header nav a { color: #d3d9df; text-decoration: none; padding: 6px var(--s2); border-radius: var(--radius); white-space: nowrap; }
-.header nav a:hover { background: #2c343c; color: #fff; }
-.header nav a.active { background: #f3f4f6; color: var(--text); font-weight: 600; }
+.header nav a:hover { background: var(--header-2); color: #fff; }
+.header nav a.active { background: var(--accent); color: #fff; font-weight: 600; box-shadow: inset 0 -2px 0 #fff; }
 .reminder { display: flex; align-items: center; gap: var(--s3); background: #fff7dc; border-bottom: 1px solid #ecd9a0; padding: var(--s2) var(--s4); color: #4d3b00; }
 .main { flex: 1; min-height: 0; overflow: auto; }
 .footer { display: flex; justify-content: space-between; gap: var(--s4); padding: var(--s1) var(--s4); font-size: var(--fs-small); color: var(--text-3); border-top: 1px solid var(--line); background: var(--surface); flex: none; }
@@ -390,8 +392,8 @@ a.button.primary:hover { background: var(--accent-hover); border-color: var(--ac
 .header .help-link { color: #d3d9df; font-size: var(--fs-detail); }
 .header .help-link:hover:not(:disabled) { color: #fff; }
 .save-status { display: inline-flex; align-items: center; gap: var(--s2); color: #c9d0d7; font-size: var(--fs-detail); white-space: nowrap; }
-.header .save-btn { min-height: 28px; font-size: var(--fs-detail); background: #2c343c; border-color: #4a545e; color: #fff; }
-.header .save-btn:hover:not(:disabled) { background: #3a434c; border-color: #5d6873; }
+.header .save-btn { min-height: 28px; font-size: var(--fs-detail); background: var(--header-2); border-color: #4d6585; color: #fff; }
+.header .save-btn:hover:not(:disabled) { background: #2f4763; border-color: #6680a3; }
 @media (max-width: 1360px) { .header .job-name { display: none; } }
 
 /* Big main buttons: Open job folder, Start reviewing */
@@ -437,6 +439,7 @@ a.button.quiet { border-color: transparent; background: transparent; color: var(
 .decide-btn { justify-content: space-between; min-height: 40px; font-weight: 600; }
 .decide-btn[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 kbd { font-family: inherit; font-size: var(--fs-small); font-weight: 600; color: var(--text-2); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); line-height: 18px; }
+.decide-tip { margin: var(--s2) 0 0; }
 .undo-line { margin: var(--s2) 0 0; font-size: var(--fs-detail); color: #1b5e2a; }
 .done-line { color: #1b5e2a; background: #f1f8f3; border: 1px solid #b7d8c0; border-radius: var(--radius); padding: var(--s2) var(--s3); }
 .stack { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); }

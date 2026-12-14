@@ -162,27 +162,27 @@ export function FlagPanel({ showDrawingLink, review }: { showDrawingLink: boolea
       <dl className="panel-facts">
         <dt>Scope</dt>
         <dd>{scopeLabel(flag.scope)}</dd>
-        <dt>Category</dt>
+        <dt>Issue</dt>
         <dd>{CATEGORY_LABEL[flag.category]}</dd>
       </dl>
 
       <section className="decide" aria-label="Decide what to do with this flag">
         <h3>Decide this flag</h3>
         <div className="decide-grid">
-          <button className="decide-btn" aria-pressed={flag.status === 'answered_by_pm'} onClick={() => setAsking(flag)}>
+          <button className="decide-btn" aria-pressed={flag.status === 'answered_by_pm'} onClick={() => setAsking(flag)} title="You know the answer. Type it in.">
             <span>Answered</span>
             <kbd>A</kbd>
           </button>
-          <button className="decide-btn" aria-pressed={flag.status === 'needs_rfi'} onClick={() => decide(flag, 'needs_rfi')}>
+          <button className="decide-btn" aria-pressed={flag.status === 'needs_rfi'} onClick={() => decide(flag, 'needs_rfi')} title="Ask the architect. It goes on the RFI log.">
             <span>Needs RFI</span>
             <kbd>R</kbd>
           </button>
-          <button className="decide-btn" aria-pressed={flag.status === 'resolved'} onClick={() => decide(flag, 'resolved')}>
+          <button className="decide-btn" aria-pressed={flag.status === 'resolved'} onClick={() => decide(flag, 'resolved')} title="Nothing more to do on this flag.">
             <span>Done</span>
             <kbd>D</kbd>
           </button>
           {review ? (
-            <button className="decide-btn" onClick={review.onSkip}>
+            <button className="decide-btn" onClick={review.onSkip} title="Leave it open and come back later.">
               <span>Skip</span>
               <kbd>S</kbd>
             </button>
@@ -192,6 +192,13 @@ export function FlagPanel({ showDrawingLink, review }: { showDrawingLink: boolea
             </button>
           )}
         </div>
+        {!last && (
+          <p className="muted small decide-tip">
+            {review
+              ? 'Answered if you know the answer. Needs RFI to ask the architect. Done if nothing more is needed. Skip to come back later.'
+              : 'Answered if you know the answer. Needs RFI to ask the architect. Done if nothing more is needed.'}
+          </p>
+        )}
         {last && (
           <p className="undo-line" role="status">
             Flag {last.number} marked {last.label}.{' '}
@@ -244,7 +251,7 @@ export function FlagPanel({ showDrawingLink, review }: { showDrawingLink: boolea
 
       {flag.suggested_rfi && (
         <section>
-          <h3>Suggested RFI</h3>
+          <h3>Suggested question for the architect</h3>
           <p className="prewrap rfi">{flag.suggested_rfi}</p>
           <button onClick={copy}>{copied ? 'Copied' : 'Copy RFI text'}</button>
         </section>

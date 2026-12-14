@@ -32,7 +32,7 @@ function Header({ onHelp }: { onHelp: () => void }) {
   return (
     <header className="header">
       <Link to="/" className="brand">
-        Takeoff review
+        Oakmont Takeoff Review
       </Link>
       {result && (
         <span className="job-name" title={result.job.name}>
@@ -64,6 +64,21 @@ function Header({ onHelp }: { onHelp: () => void }) {
   );
 }
 
+/** Warns before the tab closes or reloads while the latest changes are not yet in the job folder or a downloaded progress file. */
+function LeaveWarning() {
+  const { result, unexported } = useJob();
+  useEffect(() => {
+    if (!result || !unexported) return;
+    const onLeave = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onLeave);
+    return () => window.removeEventListener('beforeunload', onLeave);
+  }, [result, unexported]);
+  return null;
+}
+
 function Shell() {
   const [help, setHelp] = useState(false);
   // Show the short guide once, on the first visit.
@@ -72,6 +87,7 @@ function Shell() {
   }, []);
   return (
     <div className="app">
+      <LeaveWarning />
       <Header onHelp={() => setHelp(true)} />
       <SaveReminder />
       <main className="main">

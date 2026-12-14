@@ -60,8 +60,8 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             flag opens by itself.
           </li>
           <li>
-            <strong>Send the RFIs.</strong> On the RFIs page, the flags you marked Needs RFI are ticked. Click <em>Build RFI log</em> to download
-            it.
+            <strong>Send the RFIs.</strong> An RFI (request for information) is a question to the architect. On the RFIs page, the flags you
+            marked Needs RFI are ticked. Click <em>Build RFI log</em> to download the list as an Excel file.
           </li>
           <li>
             <strong>Export the takeoff.</strong> On the Takeoff page, click <em>Export to Excel</em>. Your work is saved into the job folder as you

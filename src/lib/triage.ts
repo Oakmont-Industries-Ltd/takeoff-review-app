@@ -126,10 +126,10 @@ export function parseImport(text: string, jobId: string, runId: string, knownFla
   try {
     data = JSON.parse(text);
   } catch {
-    return { ok: false, problem: 'This file could not be read. Pick a file made with "Export changes".' };
+    return { ok: false, problem: 'This file could not be read. It may be damaged or cut short. Pick a review_progress.json file saved by this site.' };
   }
   if (!data || data.kind !== 'oakmont-triage-changes' || typeof data.changes !== 'object' || !data.changes) {
-    return { ok: false, problem: 'This is not a changes file. Pick a file made with "Export changes".' };
+    return { ok: false, problem: 'This is not a progress file. Pick a review_progress.json file saved by this site.' };
   }
   if (data.job_id !== jobId || data.run_id !== runId) {
     return {

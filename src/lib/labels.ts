@@ -38,13 +38,13 @@ export const CATEGORIES: FlagCategory[] = [
   'duplicate_risk',
 ];
 export const CATEGORY_LABEL: Record<FlagCategory, string> = {
-  discrepancy: 'Plan and schedule disagree',
-  missing_info: 'Missing info',
-  scope_question: 'Scope question',
-  code_requirement: 'Code requirement',
-  assumption: 'Assumption',
-  revision: 'Revision',
-  duplicate_risk: 'Might be counted twice',
+  discrepancy: "Two documents don't match",
+  missing_info: 'Something is missing from the documents',
+  scope_question: "Not sure it is Oakmont's scope",
+  code_requirement: 'The building code may need more',
+  assumption: 'We had to assume something',
+  revision: 'A drawing revision changed it',
+  duplicate_risk: 'It might be counted twice',
 };
 
 /**

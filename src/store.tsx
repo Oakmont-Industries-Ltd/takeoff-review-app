@@ -320,7 +320,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
       if (!resultItem) {
         return {
           ok: false,
-          problems: [`There is no takeoff result file (result.json) in ${where}. Pick the job's folder, the one that holds result.json.`],
+          problems: [`There is no takeoff result file (result.json) in ${where}. Pick the job's folder, the one that holds result.json. If the job has no result.json yet, the takeoff agents have not run on it. Ask whoever runs them.`],
           notes: [],
           failure: 'no-json',
         };
@@ -533,7 +533,9 @@ export function JobProvider({ children }: { children: ReactNode }) {
           }
         }
       } catch {
-        setSaveError('Could not save into the job folder. Use "Download progress file" instead, and put the file in the job folder.');
+        setSaveError(
+          'Your work could not be saved into the job folder. The folder may have been moved, renamed or opened somewhere else. Your work is safe in this browser.',
+        );
         setFolder((f) => (f ? { ...f, permission: 'denied' } : f));
       } finally {
         saving.current = false;
@@ -549,6 +551,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
     const permission = await folderPermission(folder.handle, true);
     setFolder({ ...folder, permission });
     if (permission === 'granted') setSaveError(null);
+    else setSaveError('Saving into the job folder was not allowed. Your work is safe in this browser. To save it there by itself, open the job folder again and choose Allow when the browser asks.');
   }, [folder]);
 
   const save: SaveState = {

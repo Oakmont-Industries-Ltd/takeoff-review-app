@@ -50,7 +50,7 @@ function OpenJob({
   busy: boolean;
   setBusy: (b: boolean) => void;
 }) {
-  const { openFiles, openFolder, result, unmatchedPdfs, assignPdf, pdfFiles, pdfNotice, closeJob } = useJob();
+  const { openFiles, openFolder, result, unmatchedPdfs, assignPdf, pdfFiles, pdfNotice, closeJob, unexported } = useJob();
   const filesInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -66,8 +66,17 @@ function OpenJob({
       setBusy(false);
     }
   };
-  const open = (files: File[]) => files.length && run(() => openFiles(files), 'Something went wrong while opening the files. Please try again.');
-  const openPicked = (picked: PickedFolder) => run(() => openFolder(picked), 'Something went wrong while opening the folder. Please try again.');
+  const open = (files: File[]) =>
+    files.length &&
+    run(
+      () => openFiles(files),
+      'The files could not be read. Check that they are on this computer or on a drive you can reach, then try again. If it still fails, refresh the page.',
+    );
+  const openPicked = (picked: PickedFolder) =>
+    run(
+      () => openFolder(picked),
+      'The folder could not be read. Check that it is on this computer or on a drive you can reach, then try again. If it still fails, refresh the page.',
+    );
 
   // Chrome and Edge: the folder picker, which also lets the app save into the folder. Other browsers: a folder upload box.
   const pickFolder = async () => {
@@ -83,7 +92,10 @@ function OpenJob({
       if ((e as Error)?.name !== 'AbortError') folderInput.current?.click();
       return;
     }
-    await run(async () => openFolder(await walkHandle(handle)), 'Something went wrong while reading the folder. Please try again.');
+    await run(
+      async () => openFolder(await walkHandle(handle)),
+      'The folder could not be read. The browser may not have been allowed to view it. Click Open job folder again and choose View files when the browser asks.',
+    );
   };
 
   const openDemo = async () => {
@@ -94,7 +106,7 @@ function OpenJob({
         fetchAsFile(`${base}demo/demo-job.pdf`, 'demo-job.pdf', 'application/pdf'),
       ]);
       return openFolder({ name: 'Demo Tower', items: files.map((file) => ({ path: file.name.replace('demo-job.json', 'result.json'), file })) });
-    }, 'The demo job could not be loaded. Refresh the page and try again.');
+    }, 'The demo job could not be loaded. Check your internet connection, refresh the page and try again.');
   };
 
   // Dev mode only: reads the files in ./data. This button is not in the built site.
@@ -225,6 +237,12 @@ function OpenJob({
           {hiddenInputs}
         </div>
         {messages}
+        {!canSaveToFolder() && (
+          <p className="small notice" role="note">
+            This browser can open jobs but cannot save your work into the job folder. Use Chrome or Edge to have it saved there by itself. Here
+            you can download a progress file instead.
+          </p>
+        )}
         <p className="muted small">Files you open stay on this computer. Nothing is uploaded.</p>
       </section>
     );
@@ -288,7 +306,19 @@ function OpenJob({
             Try the demo job
           </button>
           {testButton}
-          <button className="quiet" onClick={() => closeJob().then(() => setOutcome(null))}>
+          <button
+            className="quiet"
+            onClick={() => {
+              if (
+                unexported &&
+                !window.confirm(
+                  'Your latest changes are not in the job folder or a downloaded progress file yet. They stay in this browser. Close the job anyway?',
+                )
+              )
+                return;
+              closeJob().then(() => setOutcome(null));
+            }}
+          >
             Close this job
           </button>
           {hiddenInputs}
@@ -379,7 +409,9 @@ function JobOverview({ notes }: { notes: string[] }) {
               </span>
             }
           >
-            {needRfi > 0 ? `${needRfi} flag${needRfi === 1 ? ' needs' : 's need'} an RFI.` : 'Flags you mark Needs RFI go on the RFI log.'}
+            {needRfi > 0
+              ? `${needRfi} flag${needRfi === 1 ? ' needs' : 's need'} an RFI, a question to the architect.`
+              : 'Flags you mark Needs RFI go on the RFI log, the list of questions for the architect.'}
           </Step>
         </ol>
       </section>

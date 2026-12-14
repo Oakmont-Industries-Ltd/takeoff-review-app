@@ -30,8 +30,8 @@ export function FlagFilters({ hideStatus = false, shown, total }: { hideStatus?:
             </option>
           ))}
         </select>
-        <select aria-label="Category" value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.target.value as typeof filter.category })}>
-          <option value="">All categories</option>
+        <select aria-label="Kind of issue" value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.target.value as typeof filter.category })}>
+          <option value="">All kinds of issue</option>
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
               {CATEGORY_LABEL[c]}
