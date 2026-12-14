@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useJob } from '../store';
-import { localDate, rfiCandidates, rfiQuestion, rfiRows, safeFileName, sheetNumbersOf } from '../lib/exports';
+import { hasDraftedQuestion, localDate, rfiCandidates, rfiQuestion, rfiRows, safeFileName, sheetNumbersOf } from '../lib/exports';
 import { downloadXlsx } from '../lib/excel';
 import { SeverityBadge, StatusBadge } from '../components/Badges';
 import type { TriageChange } from '../lib/triage';
@@ -142,9 +142,15 @@ export function RfiPage() {
                 </td>
                 <td title={sheetNumbersOf(f)}>{sheetNumbersOf(f)}</td>
                 <td title={(f.openings ?? []).join(', ')}>{(f.openings ?? []).join(', ')}</td>
-                <td className="clamp" title={rfiQuestion(f)}>
-                  <span>{rfiQuestion(f)}</span>
-                </td>
+                {hasDraftedQuestion(f) ? (
+                  <td className="clamp" title={rfiQuestion(f)}>
+                    <span>{rfiQuestion(f)}</span>
+                  </td>
+                ) : (
+                  <td className="no-question" title={`The Excel log uses the flag title: ${f.title}`}>
+                    No question drafted yet
+                  </td>
+                )}
                 <td>
                   <StatusBadge status={f.status} />
                 </td>

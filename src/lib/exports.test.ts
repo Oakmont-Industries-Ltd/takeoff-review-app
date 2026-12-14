@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RFI_HEADER, TAKEOFF_HEADER, carriedTotals, localDate, rfiCandidates, rfiRows, takeoffRows } from './exports';
+import { RFI_HEADER, TAKEOFF_HEADER, carriedTotals, hasDraftedQuestion, localDate, rfiCandidates, rfiRows, takeoffRows } from './exports';
 import { applyTriage, emptyTriage, moveFlag } from './triage';
 import { demoJob } from './testdata';
 
@@ -58,6 +58,28 @@ describe('RFI log rows', () => {
     const s = moveFlag(emptyTriage(job.job.id, job.run.id), 'F001', 'resolved');
     const ids = rfiCandidates(applyTriage(job.flags, s)).map((f) => f.id);
     expect(ids).not.toContain('F001');
+  });
+
+  it('keeps a flag with no drafted question listed after it moves to RFI sent', () => {
+    // Reproduces the bug: a flag with no suggested RFI is marked Needs RFI, then the log is built.
+    let s = moveFlag(emptyTriage(job.job.id, job.run.id), 'F007', 'needs_rfi');
+    expect(rfiCandidates(applyTriage(job.flags, s)).map((f) => f.id)).toContain('F007');
+    s = moveFlag(s, 'F007', 'rfi_sent');
+    expect(rfiCandidates(applyTriage(job.flags, s)).map((f) => f.id)).toContain('F007');
+  });
+
+  it('never drops a flag marked Needs RFI or RFI sent', () => {
+    let s = emptyTriage(job.job.id, job.run.id);
+    job.flags.forEach((f, i) => {
+      s = moveFlag(s, f.id, i % 2 ? 'needs_rfi' : 'rfi_sent');
+    });
+    expect(rfiCandidates(applyTriage(job.flags, s))).toHaveLength(job.flags.length);
+  });
+
+  it('uses the title as the Excel question when no question was drafted', () => {
+    const f7 = job.flags.find((f) => f.id === 'F007')!;
+    expect(hasDraftedQuestion(f7)).toBe(false);
+    expect(rfiRows([f7])[1][4]).toBe(f7.title);
   });
 
   it('builds the columns with a blank RFI number', () => {

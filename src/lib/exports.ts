@@ -74,9 +74,19 @@ export function sheetNumbersOf(flag: LiveFlag): string {
   return seen.join(', ');
 }
 
-/** Flags that can go on an RFI log: marked "Needs RFI", or with a suggested RFI, and not done. */
+/**
+ * Flags for the RFIs page: every flag marked "Needs RFI" or "RFI sent", plus open flags with a
+ * suggested RFI. A flag is never dropped because it has no drafted question.
+ */
 export function rfiCandidates<T extends LiveFlag>(flags: T[]): T[] {
-  return flags.filter((f) => f.status !== 'resolved' && (f.status === 'needs_rfi' || (f.suggested_rfi ?? '').trim() !== ''));
+  return flags.filter(
+    (f) => f.status === 'needs_rfi' || f.status === 'rfi_sent' || (f.status !== 'resolved' && hasDraftedQuestion(f)),
+  );
+}
+
+/** True when the agent drafted a question for the architect. */
+export function hasDraftedQuestion(f: LiveFlag): boolean {
+  return (f.suggested_rfi ?? '').trim() !== '';
 }
 
 /** Rows for the RFI log. The RFI number is left blank for the PM to fill in. */
@@ -88,11 +98,9 @@ export function rfiRows(flags: LiveFlag[]): Cell[][] {
   return rows;
 }
 
-/** The question for the RFI log: the suggested RFI, or the flag's title and detail when there is none. */
+/** The question for the RFI log: the suggested RFI, or the flag's title when no question was drafted. */
 export function rfiQuestion(f: LiveFlag): string {
-  const q = (f.suggested_rfi ?? '').trim();
-  if (q) return q;
-  return [f.title, f.detail].filter((x) => (x ?? '').trim()).join('. ');
+  return hasDraftedQuestion(f) ? f.suggested_rfi!.trim() : f.title;
 }
 
 /** Today's date on this computer as YYYY-MM-DD, for file names. Not UTC, so an evening export gets today's date. */

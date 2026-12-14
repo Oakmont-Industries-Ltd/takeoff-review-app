@@ -81,7 +81,7 @@ After each button, the next open flag opens by itself. The top of the panel show
 | R | Needs RFI |
 | D | Done |
 | S | Skip |
-| Esc | Close. On the Review page it goes back to the Overview. |
+| Esc | Close the flag panel. On the Review page it also goes back to the Overview. |
 
 ## Sending RFIs and exporting the takeoff
 
@@ -90,6 +90,8 @@ An RFI (request for information) is a question to the architect. On **RFIs**, th
 **Build RFI log** downloads an Excel file with these columns: RFI number, flag number, sheet number, openings, question and status. The RFI number is left blank for you to fill in.
 
 The flags on the log move to **RFI sent**. Click **Undo** if you built it too soon.
+
+Flags marked Needs RFI or RFI sent always stay on the list. If the agents drafted no question for a flag, the Question column says *No question drafted yet*, and the Excel log uses the flag's title as the question.
 
 On **Takeoff**, **Export to Excel** downloads the whole takeoff as an .xlsx file. A line under the page title says the file name. Both files go to your Downloads folder. If a file with the same name is already there, the browser adds a number to the new one, so nothing is overwritten.
 
