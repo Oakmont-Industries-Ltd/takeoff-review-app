@@ -1,5 +1,5 @@
 import { useJob } from '../store';
-import { CATEGORIES, CATEGORY_LABEL, SCOPES, SEVERITIES, SEVERITY_LABEL, STATUSES, STATUS_LABEL, scopeLabel } from '../lib/labels';
+import { CATEGORIES, CATEGORY_LABEL, SCOPES, SEVERITIES, SEVERITY_HINT, SEVERITY_LABEL, STATUSES, STATUS_LABEL, scopeLabel } from '../lib/labels';
 import { EMPTY_FILTER } from '../lib/filters';
 
 export function FlagFilters({ hideStatus = false, shown, total }: { hideStatus?: boolean; shown: number; total: number }) {
@@ -25,7 +25,7 @@ export function FlagFilters({ hideStatus = false, shown, total }: { hideStatus?:
         <select aria-label="Severity" value={filter.severity} onChange={(e) => setFilter({ ...filter, severity: e.target.value as typeof filter.severity })}>
           <option value="">All severities</option>
           {SEVERITIES.map((s) => (
-            <option key={s} value={s}>
+            <option key={s} value={s} title={SEVERITY_HINT[s]}>
               {SEVERITY_LABEL[s]}
             </option>
           ))}

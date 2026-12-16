@@ -4,7 +4,9 @@ import { bboxToCss, boxesAtPoint, zoomForBox } from '../lib/bbox';
 import { SeverityBadge } from './Badges';
 import { ZoomInIcon, ZoomOutIcon } from './Icons';
 import { sheetLabel } from '../lib/sheets';
-import type { PDFDocumentProxy, PDFPageProxy } from '../lib/pdf';
+import { annotationOptions, type PDFDocumentProxy, type PDFPageProxy } from '../lib/pdf';
+import { readHideMarkups, writeHideMarkups } from '../lib/markups';
+import { indexSheetText } from '../lib/extras';
 import type { BBox, Severity } from '../types';
 import { PickPdfButton } from './PickPdfButton';
 
@@ -40,7 +42,9 @@ interface PageBox {
 type RenderTask = ReturnType<PDFPageProxy['render']>;
 
 export function DrawingViewer() {
-  const { result, pdfFiles, getPdf, view, showPage, setZoom, liveFlags, selection, selectFlag, focus } = useJob();
+  const { result, pdfFiles, getPdf, view, showPage, setZoom, liveFlags, selection, selectFlag, focus, sheetIndex } = useJob();
+  // The PDF's own marks (an estimator's highlights and so on). The flag boxes always show.
+  const [hideMarkups, setHideMarkups] = useState(readHideMarkups);
   const scrollRef = useRef<HTMLDivElement>(null);
   const baseCanvas = useRef<HTMLCanvasElement>(null);
   const detailCanvas = useRef<HTMLCanvasElement>(null);
@@ -183,11 +187,11 @@ export function DrawingViewer() {
     baseTask.current?.cancel();
     canvas.width = Math.floor(vp.width);
     canvas.height = Math.floor(vp.height);
-    const task = page.render({ canvas, viewport: vp });
+    const task = page.render({ canvas, viewport: vp, ...annotationOptions(hideMarkups) });
     baseTask.current = task;
     task.promise.catch(() => {});
     return () => task.cancel();
-  }, [page, pageSize, zoom]);
+  }, [page, pageSize, zoom, hideMarkups]);
 
   // Draw the part on screen in full detail when zoomed in.
   useEffect(() => {
@@ -213,7 +217,7 @@ export function DrawingViewer() {
       const off = document.createElement('canvas');
       off.width = Math.ceil(w * dpr);
       off.height = Math.ceil(h * dpr);
-      const task = page.render({ canvas: off, viewport: vp });
+      const task = page.render({ canvas: off, viewport: vp, ...annotationOptions(hideMarkups) });
       detailTask.current = task;
       task.promise
         .then(() => {
@@ -229,12 +233,12 @@ export function DrawingViewer() {
         .catch(() => {});
     }, 150);
     return () => clearTimeout(timer);
-  }, [page, pageSize, zoom, scrollTick, cssW, cssH]);
+  }, [page, pageSize, zoom, scrollTick, cssW, cssH, hideMarkups]);
 
   // Hide the sharp copy while the view moves, so it never sits in the wrong place.
   useEffect(() => {
     if (detailCanvas.current) detailCanvas.current.style.display = 'none';
-  }, [zoom, page]);
+  }, [zoom, page, hideMarkups]);
 
   // Every flag location on this page.
   const boxes = useMemo(() => {
@@ -324,6 +328,10 @@ export function DrawingViewer() {
   const docSheets = (result.sheets ?? []).filter((s) => s.document_id === docId);
   const currentSheet = docSheets.find((s) => s.page === view.page);
   const pageCount = pdf?.numPages ?? docRef?.page_count ?? 1;
+  // From drawings_by_sheet/_index.csv when the job folder has it. Otherwise the page number alone, as before.
+  const fromIndex = docId ? indexSheetText(sheetIndex, docId, view.page) : null;
+  // The sheet picker already names a sheet the result file lists. Show the index's name only when it adds something.
+  const indexSheet = fromIndex && !(currentSheet?.sheet_number && fromIndex.full.startsWith(`${currentSheet.sheet_number}  `)) ? fromIndex : null;
 
   return (
     <div className="viewer">
@@ -387,6 +395,11 @@ export function DrawingViewer() {
             &rsaquo;
           </button>
         </span>
+        {indexSheet && (
+          <span className="index-sheet" title={indexSheet.full}>
+            {indexSheet.text}
+          </span>
+        )}
         <span className="zoom">
           <button className="icon-btn" onClick={() => stepZoom(-1)} disabled={shownLevel <= 1} title="Zoom out" aria-label="Zoom out">
             <ZoomOutIcon />
@@ -408,6 +421,18 @@ export function DrawingViewer() {
             <ZoomInIcon />
           </button>
         </span>
+        <label className="markups-switch" title="Hide the marks already saved in this PDF, such as an estimator's highlights. Flag boxes still show.">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={hideMarkups}
+            onChange={(e) => {
+              setHideMarkups(e.target.checked);
+              writeHideMarkups(e.target.checked);
+            }}
+          />
+          Hide markups
+        </label>
       </div>
       {!docId && (
         <div className="viewer-empty">

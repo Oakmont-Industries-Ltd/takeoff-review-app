@@ -68,6 +68,33 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
             go (in Chrome or Edge).
           </li>
         </ol>
+        <h3>Marks on the drawing</h3>
+        <ul className="help-marks">
+          <li>
+            <span className="mark-sample mark-current" aria-hidden="true" />
+            <span>
+              <strong>Yellow with a dark outline</strong> is the flag you are on.
+            </span>
+          </li>
+          <li>
+            <span className="mark-sample mark-other" aria-hidden="true">
+              <span className="mark-num">7</span>
+            </span>
+            <span>
+              <strong>A box with a numbered coloured tag</strong> is another flag. The colour is its severity: red is High, orange is Medium,
+              grey is Low.
+            </span>
+          </li>
+          <li>
+            <span className="mark-sample mark-plain" aria-hidden="true" />
+            <span>
+              <strong>A plain box with no number</strong> is part of the architect's drawing, not a flag.
+            </span>
+          </li>
+        </ul>
+        <p className="small">
+          Highlights already saved in a PDF, like an estimator's, show too. To hide them, turn on <em>Hide markups</em> above the drawing.
+        </p>
         <h3>Keyboard shortcuts while reviewing</h3>
         <table className="shortcuts">
           <tbody>

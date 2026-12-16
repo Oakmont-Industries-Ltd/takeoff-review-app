@@ -36,14 +36,15 @@ function findChrome() {
   return undefined;
 }
 
-// The files the app would read from the folder: result files, progress files and PDFs, 4 levels deep.
+// The files the app would read from the folder: result files, progress files, PDFs and the optional
+// summary, sheet index and run status files, 4 levels deep.
 function jobFiles(dir, level = 0) {
   const outList = [];
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) {
       if (level < 4 && !name.startsWith('.')) outList.push(...jobFiles(p, level + 1));
-    } else if (/\.pdf$/i.test(name) || /^(result|review_progress)[^/]*\.json$/i.test(name)) outList.push(p);
+    } else if (/\.pdf$/i.test(name) || /^(result|review_progress)[^/]*\.json$/i.test(name) || /_summary\.json$/i.test(name) || name === '_index.csv' || name === 'run_status.json') outList.push(p);
   }
   return outList;
 }

@@ -27,7 +27,8 @@ export function isJson(file: File): boolean {
 export const NO_JSON_MESSAGE = "No result.json was picked. Pick the job's result.json together with its drawing PDFs.";
 
 /** Why a job could not be opened. Only "format" means the result file failed the schema check. */
-export type OpenFailure = 'no-json' | 'format' | 'error';
+/** Why a job could not be opened. "running": no result file yet, but run_status.json says a run is going. */
+export type OpenFailure = 'no-json' | 'format' | 'error' | 'running';
 
 /** Heading and first line shown above the list of problems. */
 export function failureText(kind: OpenFailure | undefined): { heading: string; intro: string | null } {

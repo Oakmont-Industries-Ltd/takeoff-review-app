@@ -2,6 +2,7 @@
 // review progress file. The matching here is plain functions so it can be tested. The walkers at
 // the bottom read a picked or dropped folder in the browser. Nothing is uploaded.
 import type { DocumentRef } from '../types';
+import { isRunStatusName } from './runstatus';
 
 /** One file in the picked folder. path is relative to the folder, with "/" between parts. */
 export interface FolderItem {
@@ -135,8 +136,10 @@ export function foundDetail(flagCount: number, found: number, total: number): st
   return line;
 }
 
-// Browser folder walkers. Only result files, progress files and PDFs are kept.
-const KEEP = (name: string) => isPdfName(name) || isResultName(name) || isProgressName(name);
+// Browser folder walkers. Only result files, progress files and PDFs are kept, plus the optional
+// files the takeoff tools may add: the building summary, the sheet index and the run status.
+const isExtraName = (name: string) => /_summary\.json$/i.test(name) || name.toLowerCase() === '_index.csv' || isRunStatusName(name);
+const KEEP = (name: string) => isPdfName(name) || isResultName(name) || isProgressName(name) || isExtraName(name);
 const SKIP_DIR = (name: string) => name.startsWith('.') || name === 'node_modules';
 const MAX_DEPTH = 4;
 

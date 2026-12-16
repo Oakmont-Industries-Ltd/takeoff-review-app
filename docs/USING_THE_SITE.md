@@ -46,6 +46,12 @@ The site finds these by itself:
 - The drawing PDFs that result file names. It looks by name anywhere in the folder, then by page count if a file was renamed. It only asks you which file is which when it really can't tell.
 - Your saved progress, `review_progress.json`, if you worked on this job before.
 
+Some job folders also hold files the takeoff tools add. A folder without them opens the same as always.
+
+- The building summary, `<job>_summary.json`. With it, a **Building** tab and a **Door tags** column on the Takeoff page appear.
+- The sheet index, `drawings_by_sheet/_index.csv`. With it, the sheet number and title show next to page numbers on the drawing and in the flag panel. A page whose sheet could not be read says **Sheet not known**.
+- The run status, `run_status.json`, while a takeoff is still running. If the folder has it and no result file yet, the Overview shows how many parts are done and lists the warnings. In Chrome and Edge it checks the folder again every 30 seconds and opens the job by itself when the results arrive. In other browsers, open the folder again later.
+
 The Overview then says what it found in one line, such as "9 flags, 1 drawing set found".
 
 If a drawing is not in the folder, the **Drawings** box lists it with a **Pick a PDF** button. Flags on that drawing still show, without the drawing.
@@ -116,11 +122,16 @@ On **Takeoff**, **Export to Excel** downloads the whole takeoff as an .xlsx file
 - **Takeoff** lists the takeoff lines by scope, with a carried total for each scope. Totals count carried lines only.
 - On the Takeoff page, grey lines are **By others** and yellow lines are **To be confirmed**.
 - On the Takeoff page, a blue flag mark with a number means the line has a flag. Click it to open the flag. Click the sheet to open the drawing on that page.
+- When the job folder has a building summary, the Takeoff page has a **Door tags** column with the door tags each frame or door line covers. A line with no tags could not be matched to the summary for sure.
+- **Building** shows only when the job folder has a building summary. It has four parts: **Summary** (parts of the building, totals and floors), **Tags by level**, **Door types by level** and **Unit types**. The check result from the summary is at the top.
 
 ## The drawing
 
 - Each box is coloured by severity: red for high, amber for medium, grey for low. The flag number sits on its corner.
 - The selected flag has a thicker box with a yellow fill and a dark outline. It flashes when it opens.
+- A plain box with no number is part of the architect's drawing, not a flag.
+- Highlights already saved in a PDF, like an estimator's, show too. Turn on **Hide markups** at the top right of the drawing to hide them. The flag boxes still show. The browser remembers the setting.
+- Rest the pointer on a severity label to see what it means. High could change the price, so ask before pricing. Medium changes a detail and is worth checking. Low is a small mismatch to glance at.
 - Zoom shows as **Fit**, **2x**, **4x**, **8x** and so on. Use the magnifying glasses or pick a level from the list. **Fit** shows the whole width of the sheet.
 - When boxes sit on top of each other, a click shows a small list of the flags there. Click the one you want.
 - Drag the drawing with the mouse to move around.
@@ -132,7 +143,7 @@ On **Takeoff**, **Export to Excel** downloads the whole takeoff as an .xlsx file
 The bottom of the Overview has two closed sections:
 
 - **Run details** shows the result file name, kit version, model, and a **View trace** link when there is one.
-- **Test scores (for checking the agents)** shows only when the result file has accuracy scores from an answer key. A normal job never shows it.
+- **Test scores (for checking the AI)** shows only when the result file has accuracy scores from an answer key. It is for checking the AI, not for reviewing the job. A normal job never shows it.
 
 ## Fixing problems
 

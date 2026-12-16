@@ -67,7 +67,13 @@ A small dev-server plugin in `vite.config.ts` serves those files. It is never pa
 | `src/lib/runinfo.ts` | Run details text. Leaves out blank fields. Turns the scores list into one row per scope, from either score layout. |
 | `src/lib/sheets.ts` | Sheet labels: sheet number plus the title cut to about 40 characters |
 | `src/lib/files.ts` | Matches picked PDFs to drawing files, and the messages for when a job can't be opened |
-| `src/lib/idb.ts` | Keeps the last job and its PDFs in IndexedDB |
+| `src/lib/idb.ts` | Keeps the last job, its PDFs and its optional summary and sheet index in IndexedDB |
+| `src/lib/extras.ts` | The optional files from the takeoff tools: `<job>_summary.json` (door tags per takeoff line, the Building tab) and `drawings_by_sheet/_index.csv` (sheet number and title per page). A folder without them opens as before. |
+| `src/lib/runstatus.ts` | `run_status.json`: the progress screen shown while a run is going and there is no result file yet |
+| `src/lib/markups.ts` | The Hide markups switch, remembered in localStorage. It renders pages with pdf.js annotations turned off. |
+| `src/lib/building.ts` | Small pieces of the Building tab |
+| `src/pages/BuildingPage.tsx` | The Building tab. Only shown when the job folder has a building summary. |
+| `src/components/RunProgress.tsx` | The progress screen. Checks the folder again every 30 seconds when the browser can. |
 | `src/store.tsx` | App state |
 | `src/pages/` | One file per page |
 | `src/pages/ReviewPage.tsx` | The main flow: one flag at a time, moving on after each decision |
@@ -84,6 +90,7 @@ A small dev-server plugin in `vite.config.ts` serves those files. It is never pa
 
 - The result file is never changed. The PM's changes are kept separately and applied on top when the job loads.
 - `review_progress.json` uses the same format as the old "Export changes" file, so old files still load.
+- The optional files from the takeoff tools never change how `result.json` or `review_progress.json` are read. Their formats are in the agents repo's `contract/README.md`, under "Optional files next to result.json". The door tags show only when the summary's `result_run` matches the open result file's run id.
 - Statuses on screen are Open, Answered, Needs RFI, RFI sent and Done.
 - Underneath they are the contract's `open`, `answered_by_pm`, `rfi_sent` and `resolved`, plus `needs_rfi`. `needs_rfi` lives only in this app's progress file.
 - Building the RFI log moves the flags on it to `rfi_sent`.
@@ -101,6 +108,7 @@ Zoom is stored in times the fit-to-width size: Fit, 2x, 4x, 8x and so on, up to 
 - opening a folder, matching drawings, review order and undo
 - the Excel and RFI export rows, and local dates in file names
 - the run details text and sheet labels
+- the optional summary, sheet index and run status files, the Hide markups setting and the severity tooltips
 - no long dash or emoji in the app, the demo job or the docs
 
 To walk through the PM's three jobs on a real job folder, start the dev server, then run:

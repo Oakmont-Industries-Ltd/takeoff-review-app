@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useJob, type OpenOutcome } from '../store';
 import { SEVERITIES, STATUSES, STATUS_LABEL, plainWords, scopeLabel } from '../lib/labels';
@@ -7,6 +7,7 @@ import { SeverityBadge } from '../components/Badges';
 import { drawingSetText, formatDate, isBlank, scoreTable } from '../lib/runinfo';
 import { failureText } from '../lib/files';
 import { canSaveToFolder, foundDetail, fromInputFiles, walkEntry, walkHandle, type PickedFolder } from '../lib/folder';
+import { RunProgress } from '../components/RunProgress';
 
 async function fetchAsFile(url: string, name: string, type: string): Promise<File> {
   const res = await fetch(url);
@@ -54,6 +55,8 @@ function OpenJob({
   const filesInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  // How to read the last picked folder again, for the progress screen. null when the browser can't.
+  const [reread, setReread] = useState<{ name: string; read: () => Promise<PickedFolder> } | null>(null);
 
   const run = async (work: () => Promise<OpenOutcome>, failMessage: string) => {
     setBusy(true);
@@ -72,11 +75,29 @@ function OpenJob({
       () => openFiles(files),
       'The files could not be read. Check that they are on this computer or on a drive you can reach, then try again. If it still fails, refresh the page.',
     );
-  const openPicked = (picked: PickedFolder) =>
-    run(
+  const openPicked = (picked: PickedFolder, again: (() => Promise<PickedFolder>) | null = null) => {
+    setReread(again ? { name: picked.name, read: again } : null);
+    return run(
       () => openFolder(picked),
       'The folder could not be read. Check that it is on this computer or on a drive you can reach, then try again. If it still fails, refresh the page.',
     );
+  };
+
+  // Checks a running job's folder again, quietly. Opens the job once its result file is there.
+  const recheck = useMemo(
+    () =>
+      reread
+        ? async () => {
+            try {
+              const next = await openFolder(await reread.read());
+              if (next.ok || next.failure === 'running') setOutcome(next);
+            } catch {
+              // The folder could not be read this time. Try again at the next check.
+            }
+          }
+        : null,
+    [reread, openFolder, setOutcome],
+  );
 
   // Chrome and Edge: the folder picker, which also lets the app save into the folder. Other browsers: a folder upload box.
   const pickFolder = async () => {
@@ -92,6 +113,7 @@ function OpenJob({
       if ((e as Error)?.name !== 'AbortError') folderInput.current?.click();
       return;
     }
+    setReread({ name: handle.name, read: () => walkHandle(handle) });
     await run(
       async () => openFolder(await walkHandle(handle)),
       'The folder could not be read. The browser may not have been allowed to view it. Click Open job folder again and choose View files when the browser asks.',
@@ -137,10 +159,16 @@ function OpenJob({
       const files = Array.from(e.dataTransfer.files);
       (async () => {
         for (const h of await Promise.all(handles)) {
-          if (h && h.kind === 'directory') return openPicked(await walkHandle(h as FileSystemDirectoryHandle));
+          if (h && h.kind === 'directory') {
+            const dh = h as FileSystemDirectoryHandle;
+            return openPicked(await walkHandle(dh), () => walkHandle(dh));
+          }
         }
         const dir = entries.find((en) => en?.isDirectory);
-        if (dir) return openPicked(await walkEntry(dir as FileSystemDirectoryEntry));
+        if (dir) {
+          const de = dir as FileSystemDirectoryEntry;
+          return openPicked(await walkEntry(de), () => walkEntry(de));
+        }
         return open(files);
       })();
     },
@@ -182,7 +210,10 @@ function OpenJob({
 
   const messages = (
     <>
-      {outcome && !outcome.ok && (
+      {outcome?.failure === 'running' && outcome.running && (
+        <RunProgress status={outcome.running} folderName={reread?.name ?? ''} onRecheck={recheck} />
+      )}
+      {outcome && !outcome.ok && outcome.failure !== 'running' && (
         <div className="problems" role="alert">
           <h2>{failureText(outcome.failure).heading}</h2>
           {failureText(outcome.failure).intro && <p>{failureText(outcome.failure).intro}</p>}
@@ -494,8 +525,8 @@ function RunDetails() {
       </details>
       {scores.rows.length > 0 && (
         <details className="card quiet-details test-scores">
-          <summary>Test scores (for checking the agents)</summary>
-          <p className="muted small">How this run compared with an answer key. Not needed for reviewing the job.</p>
+          <summary>Test scores (for checking the AI)</summary>
+          <p className="muted small">This is for checking the AI, not for reviewing the job. It shows how this run compared with an answer key.</p>
           <div className="table-scroll">
             <table className="data-table scores">
               <thead>

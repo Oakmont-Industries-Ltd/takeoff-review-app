@@ -6,6 +6,7 @@ import { CATEGORY_LABEL, STATUS_LABEL, scopeLabel } from '../lib/labels';
 import { NoPositionTag, SeverityBadge, StatusBadge } from './Badges';
 import { hasPosition } from '../lib/filters';
 import { findSheet, sheetLabel } from '../lib/sheets';
+import { pageWithSheet } from '../lib/extras';
 import { CloseIcon } from './Icons';
 import { AnswerDialog } from './AnswerDialog';
 import type { LiveFlag, ReviewStatus, TriageChange } from '../lib/triage';
@@ -42,7 +43,7 @@ interface LastAction {
 
 /** Detail for the selected flag, with buttons to decide what to do with it. Shows on every page that lists flags. */
 export function FlagPanel({ showDrawingLink, review }: { showDrawingLink: boolean; review?: ReviewControls }) {
-  const { selection, flagById, selectFlag, result, moveFlag, restoreFlag, triage } = useJob();
+  const { selection, flagById, selectFlag, result, moveFlag, restoreFlag, triage, sheetIndex } = useJob();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState<LiveFlag | null>(null);
@@ -272,7 +273,10 @@ export function FlagPanel({ showDrawingLink, review }: { showDrawingLink: boolea
               <li key={i} className={i === idx ? 'current' : ''}>
                 {(() => {
                   const sh = findSheet(result, l.document_id, l.page);
-                  const lab = sheetLabel({ sheet_number: l.sheet_number ?? sh?.sheet_number, page: l.page, title: sh?.title }, l.page);
+                  // With the job's sheet index, the page number and its sheet. Without it, as before.
+                  const lab =
+                    pageWithSheet(sheetIndex, l.document_id, l.page) ??
+                    sheetLabel({ sheet_number: l.sheet_number ?? sh?.sheet_number, page: l.page, title: sh?.title }, l.page);
                   return (
                     <button className="link" onClick={() => goTo(i)} title={lab.full}>
                       {lab.text}

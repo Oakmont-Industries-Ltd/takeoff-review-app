@@ -13,6 +13,7 @@ import { DrawingPage } from './pages/DrawingPage';
 import { TriagePage } from './pages/TriagePage';
 import { TakeoffPage } from './pages/TakeoffPage';
 import { RfiPage } from './pages/RfiPage';
+import { BuildingPage } from './pages/BuildingPage';
 
 function NeedsJob({ children }: { children: ReactNode }) {
   const { result, loading } = useJob();
@@ -29,7 +30,7 @@ function NeedsJob({ children }: { children: ReactNode }) {
 }
 
 function Header({ onHelp }: { onHelp: () => void }) {
-  const { result } = useJob();
+  const { result, summary } = useJob();
   return (
     <header className="header">
       <Link to="/" className="brand">
@@ -52,6 +53,7 @@ function Header({ onHelp }: { onHelp: () => void }) {
             <NavLink to="/drawings">Drawings</NavLink>
             <NavLink to="/board">Status board</NavLink>
             <NavLink to="/takeoff">Takeoff</NavLink>
+            {summary && <NavLink to="/building">Building</NavLink>}
             <NavLink to="/rfis">RFIs</NavLink>
           </>
         )}
@@ -101,6 +103,7 @@ function Shell() {
           <Route path="/board" element={<NeedsJob><TriagePage /></NeedsJob>} />
           <Route path="/takeoff" element={<NeedsJob><TakeoffPage /></NeedsJob>} />
           <Route path="/rfis" element={<NeedsJob><RfiPage /></NeedsJob>} />
+          <Route path="/building" element={<NeedsJob><BuildingPage /></NeedsJob>} />
           {/* Old addresses still work. */}
           <Route path="/drawing" element={<Navigate to="/drawings" replace />} />
           <Route path="/triage" element={<Navigate to="/board" replace />} />

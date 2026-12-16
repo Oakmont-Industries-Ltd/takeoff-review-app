@@ -1,10 +1,10 @@
-import { SEVERITY_LABEL, STATUS_LABEL } from '../lib/labels';
+import { SEVERITY_HINT, SEVERITY_LABEL, STATUS_LABEL } from '../lib/labels';
 import type { Severity } from '../types';
 import type { ReviewStatus } from '../lib/triage';
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
   return (
-    <span className={`badge badge-${severity}`}>
+    <span className={`badge badge-${severity}`} title={SEVERITY_HINT[severity]}>
       {SEVERITY_LABEL[severity]}
     </span>
   );

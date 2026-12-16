@@ -27,6 +27,12 @@ export const SCOPE_LABEL: Record<Scope, string> = {
 
 export const SEVERITIES: Severity[] = ['high', 'medium', 'low'];
 export const SEVERITY_LABEL: Record<Severity, string> = { high: 'High', medium: 'Medium', low: 'Low' };
+/** What each severity means, shown when the pointer rests on a severity label. */
+export const SEVERITY_HINT: Record<Severity, string> = {
+  high: 'Could change the price, ask before pricing',
+  medium: 'Changes a detail, worth checking',
+  low: 'Small mismatch, glance at it',
+};
 
 export const CATEGORIES: FlagCategory[] = [
   'discrepancy',

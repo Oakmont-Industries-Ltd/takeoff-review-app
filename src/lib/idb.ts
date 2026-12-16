@@ -38,6 +38,14 @@ export interface SavedJob {
 }
 
 export const LAST_JOB_KEY = 'last-job';
+/** The optional summary and sheet index of the last job, kept so a refresh does not lose them. */
+export const EXTRAS_KEY = 'job-extras';
+export interface SavedExtras {
+  jobId: string;
+  runId: string;
+  summaryText: string | null;
+  sheetIndexText: string | null;
+}
 export const pdfKey = (docId: string) => `pdf:${docId}`;
 
 export async function clearSavedPdfs(): Promise<void> {

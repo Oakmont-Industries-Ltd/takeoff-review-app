@@ -8,6 +8,7 @@ import { LINE_STATUS_LABEL, plainWords, scopeLabel } from '../lib/labels';
 import { FlagIcon } from '../components/Icons';
 import { FlagPanel } from '../components/FlagPanel';
 import type { TakeoffLine } from '../types';
+import { doorTagsByLine, summaryFitsRun } from '../lib/extras';
 
 function lineMeta(l: TakeoffLine): string {
   return [plainWords(l.category), LINE_STATUS_LABEL[l.status] ?? plainWords(l.status)].filter(Boolean).join(', ');
@@ -19,7 +20,7 @@ function formatTotals(t: Record<string, number>): string {
 }
 
 export function TakeoffPage() {
-  const { result, selectFlag, selection, showPage, flagById } = useJob();
+  const { result, selectFlag, selection, showPage, flagById, summary } = useJob();
   const wide = useWide();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,11 @@ export function TakeoffPage() {
     return Array.from(map.entries());
   }, [result]);
 
+  // Door tags come from the building summary (<job>_summary.json). Without it the column is not shown.
+  const doorTags = useMemo(() => (summary && result ? doorTagsByLine(summary, result) : null), [summary, result]);
+
   if (!result) return null;
+  const otherRun = !!summary && !summaryFitsRun(summary, result);
 
   const exportExcel = async () => {
     setBusy(true);
@@ -92,6 +97,13 @@ export function TakeoffPage() {
           Totals count carried lines only. Lines by others and lines to be confirmed are left out. Export to Excel puts every line in the file,
           with a column that says which kind it is.
         </p>
+        {doorTags && (
+          <p className="page-intro">
+            {otherRun
+              ? 'The building summary in this folder was made for another run, so its door tags are not shown. Ask whoever runs the takeoff agents to make it again.'
+              : 'Door tags come from the building summary. A line with no tags could not be matched to the summary for sure.'}
+          </p>
+        )}
         {groups.length === 0 && <p className="muted">This run has no takeoff lines. Check the flags instead, or ask whoever runs the takeoff agents.</p>}
         {groups.map(([scope, lines]) => (
           <section key={scope} className="scope-group">
@@ -112,6 +124,7 @@ export function TakeoffPage() {
                   <col className="col-rating" />
                   <col className="col-qty" />
                   <col className="col-open" />
+                  {doorTags && <col className="col-tags" />}
                   <col className="col-sheet" />
                   <col className="col-flags" />
                 </colgroup>
@@ -122,6 +135,7 @@ export function TakeoffPage() {
                     <th>Rating</th>
                     <th className="num">Quantity</th>
                     <th>Openings</th>
+                    {doorTags && <th>Door tags</th>}
                     <th>Sheet</th>
                     <th>Flags</th>
                   </tr>
@@ -139,6 +153,7 @@ export function TakeoffPage() {
                         {l.quantity} {l.unit}
                       </td>
                       <td title={(l.openings ?? []).join(', ')}>{(l.openings ?? []).join(', ')}</td>
+                      {doorTags && <td title={doorTags.get(l.id) ?? ''}>{doorTags.get(l.id) ?? ''}</td>}
                       <td>
                         {l.source && (
                           <button

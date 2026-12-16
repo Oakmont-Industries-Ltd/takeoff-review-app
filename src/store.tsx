@@ -12,7 +12,17 @@ import {
   writeProgress,
   type PickedFolder,
 } from './lib/folder';
-import { LAST_JOB_KEY, clearSavedPdfs, idbDelete, idbGet, idbSet, pdfKey, type SavedJob } from './lib/idb';
+import { EXTRAS_KEY, LAST_JOB_KEY, clearSavedPdfs, idbDelete, idbGet, idbSet, pdfKey, type SavedExtras, type SavedJob } from './lib/idb';
+import {
+  findSheetIndexFile,
+  findSummaryFile,
+  parseSheetIndex,
+  parseSummary,
+  sheetLookup,
+  type JobSummary,
+  type SheetLookup,
+} from './lib/extras';
+import { findRunStatusFile, parseRunStatus, type RunStatus } from './lib/runstatus';
 import { openPdf, type PDFDocumentProxy } from './lib/pdf';
 import {
   applyTriage,
@@ -58,6 +68,8 @@ export interface OpenOutcome {
   notes: string[];
   /** Set when ok is false. Only "format" means the file failed the schema check. */
   failure?: OpenFailure;
+  /** Set with failure "running": what run_status.json says. */
+  running?: RunStatus;
 }
 
 /** Where Mike's work is saved besides this browser. */
@@ -88,6 +100,10 @@ interface JobContextValue {
   pdfNotice: string | null;
   unmatchedPdfs: File[];
   triage: TriageState | null;
+  /** The building summary (<job>_summary.json), when the job folder has one. */
+  summary: JobSummary | null;
+  /** Sheet number and title per page (drawings_by_sheet/_index.csv), when the job folder has one. */
+  sheetIndex: SheetLookup | null;
   unexported: boolean;
   filter: FlagFilter;
   setFilter: (f: FlagFilter) => void;
@@ -149,6 +165,8 @@ export function JobProvider({ children }: { children: ReactNode }) {
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
+  const [summary, setSummary] = useState<JobSummary | null>(null);
+  const [sheetIndex, setSheetIndex] = useState<SheetLookup | null>(null);
   const pdfCache = useRef(new Map<string, { file: File; promise: Promise<PDFDocumentProxy> }>());
   const focusKey = useRef(0);
 
@@ -173,9 +191,33 @@ export function JobProvider({ children }: { children: ReactNode }) {
       setSavedAt(null);
       setSaveError(null);
       setSkipped(new Set());
+      setSummary(null);
+      setSheetIndex(null);
     },
     [resetDocs, setTriage],
   );
+
+  /** Reads the optional summary and sheet index. A broken one is left out with a note, and the job opens as before. */
+  const applyExtras = useCallback((r: TakeoffResult, summaryText: string | null, indexText: string | null): string[] => {
+    const notes: string[] = [];
+    let s: JobSummary | null = null;
+    let idx: SheetLookup | null = null;
+    if (summaryText !== null) {
+      const parsed = parseSummary(summaryText);
+      if (parsed.ok) s = parsed.value;
+      else notes.push(`The building summary file was not loaded, so the Building tab is not shown. ${parsed.problem}`);
+    }
+    if (indexText !== null) {
+      const parsed = parseSheetIndex(indexText);
+      if (parsed.ok) {
+        const lookup = sheetLookup(parsed.value, r.documents);
+        idx = lookup.size ? lookup : null;
+      } else notes.push(`The sheet index was not loaded, so pages show their numbers only. ${parsed.problem}`);
+    }
+    setSummary(s);
+    setSheetIndex(idx);
+    return notes;
+  }, []);
 
   // Bring back the last job after a refresh.
   useEffect(() => {
@@ -194,6 +236,10 @@ export function JobProvider({ children }: { children: ReactNode }) {
           else missing++;
         }
         setPdfFiles(files);
+        const extras = await idbGet<SavedExtras>(EXTRAS_KEY).catch(() => undefined);
+        if (extras && extras.jobId === checked.result.job.id && extras.runId === checked.result.run.id) {
+          applyExtras(checked.result, extras.summaryText, extras.sheetIndexText);
+        }
         const savedFolder = await idbGet<SavedFolder>(FOLDER_KEY).catch(() => undefined);
         if (savedFolder && savedFolder.jobId === checked.result.job.id && savedFolder.runId === checked.result.run.id) {
           setFolder({ handle: savedFolder.handle, permission: await folderPermission(savedFolder.handle, false) });
@@ -208,7 +254,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       }
     })();
-  }, [startJob]);
+  }, [startJob, applyExtras]);
 
   const keepPdfs = useCallback(async (files: Record<string, File>) => {
     let failed = false;
@@ -295,6 +341,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
       }
       startJob(r, jsons[0].name);
       await idbDelete(FOLDER_KEY).catch(() => {});
+      await idbDelete(EXTRAS_KEY).catch(() => {});
       try {
         await idbSet(LAST_JOB_KEY, { text, fileName: jsons[0].name, savedAt: new Date().toISOString() } satisfies SavedJob);
       } catch {
@@ -318,6 +365,12 @@ export function JobProvider({ children }: { children: ReactNode }) {
       const where = picked.name ? `the folder "${picked.name}"` : 'this folder';
       const resultItem = findResultFile(picked.items);
       if (!resultItem) {
+        // No result yet, but the takeoff tools say a run is going: show how far it has got.
+        const statusItem = findRunStatusFile(picked.items);
+        if (statusItem) {
+          const parsed = parseRunStatus(await statusItem.file.text());
+          if (parsed.ok) return { ok: false, problems: [], notes: [], failure: 'running', running: parsed.status };
+        }
         return {
           ok: false,
           problems: [`There is no takeoff result file (result.json) in ${where}. Pick the job's folder, the one that holds result.json. If the job has no result.json yet, the takeoff agents have not run on it. Ask whoever runs them.`],
@@ -337,6 +390,18 @@ export function JobProvider({ children }: { children: ReactNode }) {
         await idbSet(LAST_JOB_KEY, { text, fileName: resultItem.path, savedAt: new Date().toISOString() } satisfies SavedJob);
       } catch {
         notes.push('The browser could not keep this job for next time. It works now. After a refresh, open it again.');
+      }
+
+      // Optional files from the takeoff tools. Without them the job opens exactly as before.
+      const summaryItem = findSummaryFile(picked.items, r.job.id);
+      const indexItem = findSheetIndexFile(picked.items);
+      const summaryText = summaryItem ? await summaryItem.file.text().catch(() => null) : null;
+      const indexText = indexItem ? await indexItem.file.text().catch(() => null) : null;
+      notes.push(...applyExtras(r, summaryText, indexText));
+      if (summaryText !== null || indexText !== null) {
+        await idbSet(EXTRAS_KEY, { jobId: r.job.id, runId: r.run.id, summaryText, sheetIndexText: indexText } satisfies SavedExtras).catch(() => {});
+      } else {
+        await idbDelete(EXTRAS_KEY).catch(() => {});
       }
 
       // Drawings: by name first, then by page count. Ask Mike only when two PDFs could both be the one.
@@ -399,7 +464,7 @@ export function JobProvider({ children }: { children: ReactNode }) {
       }
       return { ok: true, problems: [], notes };
     },
-    [startJob, keepPdfs, setTriage],
+    [startJob, keepPdfs, setTriage, applyExtras],
   );
 
   const assignPdf = useCallback(
@@ -426,6 +491,9 @@ export function JobProvider({ children }: { children: ReactNode }) {
     setFolder(null);
     await idbDelete(LAST_JOB_KEY).catch(() => {});
     await idbDelete(FOLDER_KEY).catch(() => {});
+    await idbDelete(EXTRAS_KEY).catch(() => {});
+    setSummary(null);
+    setSheetIndex(null);
     await clearSavedPdfs().catch(() => {});
   }, [resetDocs, setTriage]);
 
@@ -583,6 +651,8 @@ export function JobProvider({ children }: { children: ReactNode }) {
     pdfNotice,
     unmatchedPdfs,
     triage,
+    summary,
+    sheetIndex,
     unexported: hasUnexported(triage),
     filter,
     setFilter,

@@ -41,3 +41,8 @@ export function openPdf(file: File): Promise<PDFDocumentProxy> {
 }
 
 export type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
+
+/** Render options: undefined draws the PDF's own marks as pdf.js always has. hide leaves them out. */
+export function annotationOptions(hide: boolean): { annotationMode?: number } {
+  return hide ? { annotationMode: pdfjs.AnnotationMode.DISABLE } : {};
+}
