@@ -234,6 +234,7 @@ startJob('4. Export the high flags');
 await page.getByRole('link', { name: 'Overview', exact: true }).click();
 click('Go to Overview');
 const sevLinks = page.locator('.count-list .count-link');
+await sevLinks.first().waitFor();
 check((await sevLinks.count()) === 3, `The High, Medium and Low counts are links (${await sevLinks.count()})`);
 const highCount = Number(await sevLinks.first().locator('strong').innerText());
 await sevLinks.first().click();
