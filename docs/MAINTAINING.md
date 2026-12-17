@@ -63,7 +63,7 @@ A small dev-server plugin in `vite.config.ts` serves those files. It is never pa
 | `src/lib/triage.ts` | The PM's changes. Saved in localStorage under `oakmont-triage:<job id>:<run id>`, and as `review_progress.json`. Adds the app-only status `needs_rfi`. |
 | `src/lib/folder.ts` | Opening a job folder: newest `result*.json`, drawing PDFs by path, name or page count, `review_progress.json`, folder walkers, and saving into the folder |
 | `src/lib/filters.ts` | Flag filters, and the review order (high severity first, then by number) |
-| `src/lib/exports.ts` | Rows for the takeoff Excel and the RFI log, and the local date used in file names |
+| `src/lib/exports.ts` | Rows for the takeoff Excel, the RFI log and the flag list export, and the local date used in file names. The flag list columns follow `tools/high_priority.py` in the agents repo. Change both together. |
 | `src/lib/runinfo.ts` | Run details text. Leaves out blank fields. Turns the scores list into one row per scope, from either score layout. |
 | `src/lib/sheets.ts` | Sheet labels: sheet number plus the title cut to about 40 characters |
 | `src/lib/files.ts` | Matches picked PDFs to drawing files, and the messages for when a job can't be opened |
@@ -107,6 +107,7 @@ Zoom is stored in times the fit-to-width size: Fit, 2x, 4x, 8x and so on, up to 
 - saving changes, export and import
 - opening a folder, matching drawings, review order and undo
 - the Excel and RFI export rows, and local dates in file names
+- the flag list export rows, which match the agents repo's high priority file, and the severity filter the Overview counts set
 - the run details text and sheet labels
 - the optional summary, sheet index and run status files, the Hide markups setting and the severity tooltips
 - no long dash or emoji in the app, the demo job or the docs

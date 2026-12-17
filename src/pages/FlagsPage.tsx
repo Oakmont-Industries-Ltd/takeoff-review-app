@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWide } from '../lib/useWide';
 import { useJob } from '../store';
 import { filterFlags, hasPosition } from '../lib/filters';
@@ -7,9 +7,12 @@ import { FlagFilters } from '../components/FlagFilters';
 import { NoPositionTag, SeverityBadge, StatusBadge } from '../components/Badges';
 import { FlagPanel } from '../components/FlagPanel';
 import { DrawingViewer } from '../components/DrawingViewer';
+import { FLAG_LIST_WIDTHS, flagListRows, localDate, safeFileName } from '../lib/exports';
+import { downloadXlsx } from '../lib/excel';
 
 export function FlagsPage() {
-  const { liveFlags, filter, selection, selectFlag } = useJob();
+  const { result, liveFlags, filter, selection, selectFlag } = useJob();
+  const [exportNote, setExportNote] = useState('');
   const wide = useWide();
   const shown = useMemo(() => filterFlags(liveFlags, filter).sort((a, b) => a.number - b.number), [liveFlags, filter]);
   const selectedRow = useRef<HTMLTableRowElement>(null);
@@ -37,10 +40,31 @@ export function FlagsPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [shown, selection.flagId, selectFlag]);
 
+  // Exports the flags on screen, in the order shown, with the same columns as the high priority file.
+  const exportList = async () => {
+    const fileName = `flags_${safeFileName(result?.job.id ?? 'job')}_${localDate()}.xlsx`;
+    try {
+      await downloadXlsx(fileName, 'Flags', flagListRows(shown), FLAG_LIST_WIDTHS, { filter: true });
+      setExportNote(`Saved ${shown.length} flag${shown.length === 1 ? '' : 's'} to ${fileName} in your Downloads folder.`);
+    } catch {
+      setExportNote('The Excel file could not be made. Try again.');
+    }
+  };
+
   return (
     <div className={`flags-layout${wide ? ' wide' : ''}${selection.flagId ? ' has-panel' : ''}`}>
       <div className="flags-list">
         <FlagFilters shown={shown.length} total={liveFlags.length} />
+        <div className="filter-row export-row">
+          <button onClick={exportList} disabled={shown.length === 0}>
+            Export this list to Excel
+          </button>
+          {exportNote && (
+            <span className="muted small" role="status">
+              {exportNote}
+            </span>
+          )}
+        </div>
         <div className="table-scroll" tabIndex={0} aria-label="Flag list. Use the Up and Down arrow keys, or J and K, to move through it.">
           <table className="data-table flag-table">
             <colgroup>

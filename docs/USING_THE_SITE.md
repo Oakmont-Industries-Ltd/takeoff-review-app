@@ -115,6 +115,8 @@ On **Takeoff**, **Export to Excel** downloads the whole takeoff as an .xlsx file
 ## The other pages
 
 - **Flags** lists every flag, with the drawing beside it. Filter by severity, kind of issue, scope or status, or search the title and detail. Click a flag to open its panel.
+- On the Overview, click the High, Medium or Low count to open **Flags** showing only that level.
+- **Export this list to Excel** on the Flags page downloads the flags on screen, with your filters applied, to your Downloads folder. The columns are the same as the high priority file from the takeoff tools: flag number, problem, doors or items, sheets and the question for the architect. Where the AI gave no question, the cell says "No question from the AI. Decide or ask."
 - The flag panel on every page has the same buttons. **Back to Open** takes the place of Skip. On the Flags page, move through the list with the Up and Down arrow keys, or J and K.
 - **Drawings** shows the drawing on its own. Pick a sheet from the list at the top, or step through pages with the arrows. Click a flag box to open that flag.
 - **Status board** shows every flag as a card in five columns: **Open**, **Answered**, **Needs RFI**, **RFI sent** and **Done**. Drag a card to another column, or use the **Move to** list on the card.

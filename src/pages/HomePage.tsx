@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useJob, type OpenOutcome } from '../store';
-import { SEVERITIES, STATUSES, STATUS_LABEL, plainWords, scopeLabel } from '../lib/labels';
+import { SEVERITIES, SEVERITY_LABEL, STATUSES, STATUS_LABEL, plainWords, scopeLabel } from '../lib/labels';
+import { EMPTY_FILTER } from '../lib/filters';
 import { PickPdfButton } from '../components/PickPdfButton';
 import { SeverityBadge } from '../components/Badges';
 import { drawingSetText, formatDate, isBlank, scoreTable } from '../lib/runinfo';
@@ -361,7 +362,7 @@ function OpenJob({
 }
 
 function JobOverview({ notes }: { notes: string[] }) {
-  const { result, liveFlags, pdfFiles, triage } = useJob();
+  const { result, liveFlags, pdfFiles, triage, setFilter } = useJob();
   if (!result) return null;
   const { job, run } = result;
   const name = isBlank(job.name) ? job.id : job.name;
@@ -454,8 +455,16 @@ function JobOverview({ notes }: { notes: string[] }) {
             <ul className="count-list">
               {bySeverity.map(({ s, n }) => (
                 <li key={s}>
-                  <SeverityBadge severity={s} />
-                  <strong>{n}</strong>
+                  <Link
+                    to="/flags"
+                    className="count-link"
+                    onClick={() => setFilter({ ...EMPTY_FILTER, severity: s })}
+                    aria-label={`${n} ${SEVERITY_LABEL[s]} flags. Open the flag list showing only these.`}
+                    title={`Show only the ${SEVERITY_LABEL[s]} flags`}
+                  >
+                    <SeverityBadge severity={s} />
+                    <strong>{n}</strong>
+                  </Link>
                 </li>
               ))}
             </ul>

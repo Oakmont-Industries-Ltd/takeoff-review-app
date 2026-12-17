@@ -229,6 +229,35 @@ click('Export to Excel');
 const takeoffFile = await dl2;
 check(/\.xlsx$/.test(takeoffFile.suggestedFilename()), `Takeoff downloaded (${takeoffFile.suggestedFilename()})`);
 
+// Job 4: from the Overview counts to an Excel list of the high flags.
+startJob('4. Export the high flags');
+await page.getByRole('link', { name: 'Overview', exact: true }).click();
+click('Go to Overview');
+const sevLinks = page.locator('.count-list .count-link');
+check((await sevLinks.count()) === 3, `The High, Medium and Low counts are links (${await sevLinks.count()})`);
+const highCount = Number(await sevLinks.first().locator('strong').innerText());
+await sevLinks.first().click();
+click('Click the High count');
+await page.locator('table.flag-table').waitFor();
+const showing = await page.locator('.filter-count').innerText();
+const sevValue = await page.getByRole('combobox', { name: 'Severity' }).inputValue();
+check(sevValue === 'high' && new RegExp(`^Showing ${highCount} of \\d+$`).test(showing), `Flags opens filtered to High: "${showing}", severity "${sevValue}"`);
+const dl3 = page.waitForEvent('download');
+await page.getByRole('button', { name: 'Export this list to Excel' }).click();
+click('Export this list to Excel');
+const listFile = await dl3;
+check(/^flags_.*\.xlsx$/.test(listFile.suggestedFilename()), `Flag list downloaded (${listFile.suggestedFilename()})`);
+{
+  const XLSX = await import('xlsx');
+  const wb = XLSX.read(readFileSync(await listFile.path()));
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+  const header = ['Flag #', 'Problem', 'Doors or items', 'Sheets', 'Question for architect'];
+  check(JSON.stringify(rows[0]) === JSON.stringify(header), `The list has the high priority file's columns (${rows[0]?.join(', ')})`);
+  check(rows.length - 1 === highCount, `The list has one row per flag shown (${rows.length - 1} rows, ${highCount} shown)`);
+  check(!rows.flat().some((c) => typeof c === 'string' && c.includes(';')), 'No semicolons in the list');
+}
+await page.getByRole('button', { name: 'Clear filters' }).click();
+
 // The progress file in the folder, and loading it again when the folder is opened next time.
 await page.waitForTimeout(1200);
 const saved = await page.evaluate(async () => {

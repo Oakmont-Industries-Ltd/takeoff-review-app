@@ -112,3 +112,58 @@ export function localDate(d: Date = new Date()): string {
 export function safeFileName(s: string): string {
   return s.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'job';
 }
+
+/**
+ * Columns of the flag list export. They match the high priority file the takeoff tools write
+ * (tools/high_priority.py in the agents repo), so the PM gets the same layout from both.
+ */
+export const FLAG_LIST_HEADER = ['Flag #', 'Problem', 'Doors or items', 'Sheets', 'Question for architect'];
+export const FLAG_LIST_WIDTHS = [8, 60, 34, 22, 50];
+export const NO_QUESTION = 'No question from the AI. Decide or ask.';
+export const NO_ITEMS = 'Not listed';
+export const NO_SHEETS = 'Not marked';
+
+/** No semicolons, no doubled spaces, no blank lines. */
+export function cleanText(s: string | undefined | null): string {
+  return String(s ?? '')
+    .replace(/;/g, ',')
+    .split(/\r?\n/)
+    .map((l) => l.replace(/[ \t]+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+function cutAt(text: string, word: string): string {
+  const i = text.indexOf(word);
+  return i < 0 ? text : text.slice(0, i);
+}
+
+/** The flag title, then the AI's description up to "Carried:" (or "Where:"). */
+export function flagProblem(f: LiveFlag): string {
+  const title = cleanText(f.title);
+  const head = cleanText(cutAt(cutAt(f.detail ?? '', 'Carried:'), 'Where:'));
+  if (head && title && head !== title) return `${title}\n${head}`;
+  return head || title || 'No description from the AI.';
+}
+
+/** The openings list, or else the text after "Where:" as the AI wrote it. */
+export function flagItems(f: LiveFlag): string {
+  const ops = (f.openings ?? []).map(cleanText).filter(Boolean);
+  if (ops.length) return ops.join(', ');
+  const detail = f.detail ?? '';
+  const i = detail.indexOf('Where:');
+  if (i >= 0) {
+    const where = cleanText(detail.slice(i + 'Where:'.length)).replace(/\.+$/, '').trim();
+    if (where) return where;
+  }
+  return NO_ITEMS;
+}
+
+/** One row per flag, in the order given, with the header first. Never writes a question of its own. */
+export function flagListRows(flags: LiveFlag[]): Cell[][] {
+  const rows: Cell[][] = [FLAG_LIST_HEADER];
+  for (const f of flags) {
+    rows.push([f.number, flagProblem(f), flagItems(f), cleanText(sheetNumbersOf(f)) || NO_SHEETS, cleanText(f.suggested_rfi) || NO_QUESTION]);
+  }
+  return rows;
+}
